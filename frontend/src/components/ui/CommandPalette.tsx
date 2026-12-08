@@ -187,10 +187,10 @@ export const CommandPalette: React.FC = () => {
     return map
   }, [filtered])
 
-  // Global keyboard shortcut ⌘K / Ctrl+K
+  // Global shortcut ⌘/ / Ctrl+/ (⌘K / Ctrl+K is bound to the navbar Quick Bar)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
         e.preventDefault()
         setIsOpen((prev) => !prev)
       }

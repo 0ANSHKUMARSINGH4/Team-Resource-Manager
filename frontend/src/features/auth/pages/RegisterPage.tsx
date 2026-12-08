@@ -1,11 +1,11 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { ArrowRight } from 'lucide-react'
-import { register as registerApi } from '../api'
+import { register as registerApi, wakeBackend } from '../api'
 import { useAuthStore } from '../store'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -29,6 +29,10 @@ export const RegisterPage: React.FC = () => {
   const navigate = useNavigate()
   const { login } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    void wakeBackend()
+  }, [])
 
   const {
     register,
@@ -56,9 +60,19 @@ export const RegisterPage: React.FC = () => {
       toast.success('Account created successfully! Welcome to TRM.')
       navigate('/dashboard')
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string } } }
-      const msg = error.response?.data?.message || 'Registration failed. Please try again.'
-      toast.error(msg)
+      const error = err as { code?: string; response?: { data?: { message?: string }; status?: number } }
+      const status = error.response?.status
+      const isServerUnavailable =
+        !status || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED'
+
+      if (isServerUnavailable) {
+        toast.error('Cloud server is waking up (cold start). Please wait ~20–30s and try signing up again.')
+      } else if (status === 409) {
+        toast.error('An account with this email already exists. Try signing in instead.')
+      } else {
+        const msg = error.response?.data?.message || 'Registration failed. Please try again.'
+        toast.error(msg)
+      }
     } finally {
       setIsLoading(false)
     }

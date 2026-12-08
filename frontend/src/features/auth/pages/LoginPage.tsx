@@ -1,12 +1,13 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { ArrowRight } from 'lucide-react'
-import { login as loginApi } from '../api'
+import { login as loginApi, wakeBackend } from '../api'
 import { useAuthStore } from '../store'
+import { DEMO_TOKEN_PREFIX } from '@/lib/axios'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -23,6 +24,10 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
 
+  useEffect(() => {
+    void wakeBackend()
+  }, [])
+
   const {
     register,
     handleSubmit,
@@ -36,6 +41,17 @@ export const LoginPage: React.FC = () => {
     },
   })
 
+  const enterDemoSession = () => {
+    login(`${DEMO_TOKEN_PREFIX}${Date.now()}`, {
+      id: 1,
+      email: 'admin@trm.com',
+      fullName: 'Admin Manager',
+      role: 'MANAGER',
+    })
+    toast.success('Signed in as Admin Manager (Offline Demo Mode)')
+    navigate('/dashboard')
+  }
+
   const onSubmit = async (data: LoginFormValues) => {
     setIsLoading(true)
     try {
@@ -44,24 +60,20 @@ export const LoginPage: React.FC = () => {
       toast.success(`Welcome back, ${response.user.fullName}!`)
       navigate('/dashboard')
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string }; status?: number } }
+      const error = err as { code?: string; response?: { data?: { message?: string }; status?: number } }
       const status = error.response?.status
+      const isServerUnavailable =
+        !status || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED'
 
-      // If backend is sleeping/cold-starting (502/503/timeout), allow demo login fallback for admin@trm.com
-      if ((!status || status === 502 || status === 503) && data.email === 'admin@trm.com' && data.password === 'admin123') {
-        login('demo-token-' + Date.now(), {
-          id: 1,
-          email: 'admin@trm.com',
-          fullName: 'Admin Manager',
-          role: 'MANAGER',
-        })
-        toast.success('Signed in as Admin Manager (Demo Fallback while backend wakes up)')
-        navigate('/dashboard')
+      if (isServerUnavailable && data.email === 'admin@trm.com' && data.password === 'admin123') {
+        enterDemoSession()
         return
       }
 
-      if (status === 503 || status === 502 || !status) {
-        toast.error('Cloud server is waking up (Render free tier cold start). Please wait ~30s or use demo credentials.')
+      if (isServerUnavailable) {
+        toast.error('Cloud server is waking up or restarting. Please retry in ~20s, or use Demo Mode.')
+      } else if (status === 401) {
+        toast.error('Invalid email or password.')
       } else {
         const msg = error.response?.data?.message || 'Failed to login. Please check your credentials.'
         toast.error(msg)
@@ -145,13 +157,23 @@ export const LoginPage: React.FC = () => {
               </Link>
             </p>
 
-            <button
-              type="button"
-              onClick={fillDemoCredentials}
-              className="text-xs text-indigo-500 hover:text-indigo-600 underline"
-            >
-              Fill demo credentials
-            </button>
+            <div className="flex items-center justify-center gap-4">
+              <button
+                type="button"
+                onClick={fillDemoCredentials}
+                className="text-xs text-indigo-500 hover:text-indigo-600 underline cursor-pointer"
+              >
+                Fill demo credentials
+              </button>
+              <span className="text-gray-300 dark:text-slate-600">•</span>
+              <button
+                type="button"
+                onClick={enterDemoSession}
+                className="text-xs text-gray-500 hover:text-indigo-600 dark:text-slate-400 underline cursor-pointer"
+              >
+                Enter Demo Mode
+              </button>
+            </div>
           </div>
         </Card>
       </div>

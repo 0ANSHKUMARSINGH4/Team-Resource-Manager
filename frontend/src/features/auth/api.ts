@@ -24,3 +24,11 @@ export async function register(data: RegisterRequest): Promise<AuthResponse> {
   const response = await api.post<RawAuthResponse>('/auth/register', data)
   return normalizeAuthResponse(response.data)
 }
+
+export async function wakeBackend(): Promise<void> {
+  try {
+    await api.get('/health', { timeout: 15000 })
+  } catch {
+    // Silent best-effort cold-start wake-up ping
+  }
+}

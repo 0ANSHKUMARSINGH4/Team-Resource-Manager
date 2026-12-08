@@ -33,6 +33,21 @@ public class DatabaseConfig {
     @Value("${spring.datasource.driver-class-name:}")
     private String driverClassName;
 
+    @Value("${spring.datasource.hikari.maximum-pool-size:3}")
+    private int hikariMaxPoolSize = 3;
+
+    @Value("${spring.datasource.hikari.minimum-idle:1}")
+    private int hikariMinIdle = 1;
+
+    @Value("${spring.datasource.hikari.idle-timeout:30000}")
+    private long hikariIdleTimeout = 30000;
+
+    @Value("${spring.datasource.hikari.max-lifetime:60000}")
+    private long hikariMaxLifetime = 60000;
+
+    @Value("${spring.datasource.hikari.connection-timeout:20000}")
+    private long hikariConnectionTimeout = 20000;
+
     @Bean
     @Primary
     public DataSource dataSource() {
@@ -51,7 +66,16 @@ public class DatabaseConfig {
             config = createDefaultOrH2Config(rawUrl, defaultUsername, defaultPassword, driverClassName);
         }
 
+        applyPoolTuning(config);
         return new HikariDataSource(config);
+    }
+
+    private void applyPoolTuning(HikariConfig config) {
+        config.setMaximumPoolSize(hikariMaxPoolSize);
+        config.setMinimumIdle(hikariMinIdle);
+        config.setIdleTimeout(hikariIdleTimeout);
+        config.setMaxLifetime(hikariMaxLifetime);
+        config.setConnectionTimeout(hikariConnectionTimeout);
     }
 
     public static HikariConfig parsePostgresUrl(String rawUrl, String defaultUser, String defaultPass) {
@@ -95,9 +119,10 @@ public class DatabaseConfig {
             config.setUsername(username);
             config.setPassword(password);
             config.setDriverClassName("org.postgresql.Driver");
-            config.setMaximumPoolSize(10);
-            config.setMinimumIdle(2);
-            config.setIdleTimeout(300000);
+            config.setMaximumPoolSize(3);
+            config.setMinimumIdle(1);
+            config.setIdleTimeout(30000);
+            config.setMaxLifetime(60000);
             config.setConnectionTimeout(20000);
 
             return config;
@@ -117,9 +142,10 @@ public class DatabaseConfig {
             config.setPassword(defaultPass);
         }
         config.setDriverClassName("org.postgresql.Driver");
-        config.setMaximumPoolSize(10);
-        config.setMinimumIdle(2);
-        config.setIdleTimeout(300000);
+        config.setMaximumPoolSize(3);
+        config.setMinimumIdle(1);
+        config.setIdleTimeout(30000);
+        config.setMaxLifetime(60000);
         config.setConnectionTimeout(20000);
         return config;
     }
