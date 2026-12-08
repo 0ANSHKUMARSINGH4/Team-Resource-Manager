@@ -72,7 +72,7 @@ export const LandingFooter: React.FC = () => {
               </li>
               <li>
                 <a
-                  href="https://team-resource-backend.onrender.com/swagger-ui.html"
+                  href="https://team-resource-manager.onrender.com/swagger-ui.html"
                   target="_blank"
                   rel="noreferrer"
                   className="hover:text-primary dark:hover:text-indigo-400 transition-colors"
