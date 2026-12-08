@@ -16,8 +16,11 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { useDebounce } from '@/hooks/useDebounce'
+import { useAuthStore } from '@/features/auth/store'
+import { getApiErrorMessage, isDemoSessionToken } from '@/lib/axios'
 
 export const EmployeesPage: React.FC = () => {
+  const { token } = useAuthStore()
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('')
   const [status, setStatus] = useState('')
@@ -28,7 +31,7 @@ export const EmployeesPage: React.FC = () => {
 
   const debouncedSearch = useDebounce(search, 300)
 
-  const { data: pagedData, isLoading } = useEmployees({
+  const { data: pagedData, isLoading, isError } = useEmployees({
     search: debouncedSearch || undefined,
     department: department || undefined,
     status: status || undefined,
@@ -61,8 +64,14 @@ export const EmployeesPage: React.FC = () => {
       }
       setIsModalOpen(false)
       setEditingEmployee(null)
-    } catch {
-      toast.error(editingEmployee ? 'Failed to update employee' : 'Failed to create employee')
+    } catch (err: unknown) {
+      toast.error(
+        getApiErrorMessage(
+          err,
+          editingEmployee ? 'Failed to update employee' : 'Failed to create employee',
+          token
+        )
+      )
     }
   }
 
@@ -71,8 +80,8 @@ export const EmployeesPage: React.FC = () => {
       try {
         await deleteMutation.mutateAsync(id)
         toast.success('Employee removed successfully')
-      } catch {
-        toast.error('Failed to remove employee')
+      } catch (err: unknown) {
+        toast.error(getApiErrorMessage(err, 'Failed to remove employee', token))
       }
     }
   }
@@ -160,6 +169,14 @@ export const EmployeesPage: React.FC = () => {
             </span>
           </div>
         </div>
+
+        {isError && !isLoading && (
+          <div className="mx-6 mt-4 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+            {isDemoSessionToken(token)
+              ? 'Offline Demo Mode active — live database records cannot be loaded or modified until the backend is online.'
+              : 'Unable to load employees from the backend API right now. Please verify the backend service is running or refresh in a few moments.'}
+          </div>
+        )}
 
         <EmployeeTable
           employees={employees}

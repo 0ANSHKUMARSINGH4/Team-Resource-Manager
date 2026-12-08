@@ -25,8 +25,11 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { Spinner } from '@/components/ui/Spinner'
 import { StatCard } from '@/components/ui/StatCard'
+import { useAuthStore } from '@/features/auth/store'
+import { getApiErrorMessage } from '@/lib/axios'
 
 export const ProjectsPage: React.FC = () => {
+  const { token } = useAuthStore()
   const { data: projects = [], isLoading } = useProjects()
   const createMutation = useCreateProject()
   const updateStatusMutation = useUpdateProjectStatus()
@@ -95,8 +98,8 @@ export const ProjectsPage: React.FC = () => {
             : 'To Do'
         }`
       )
-    } catch {
-      toast.error('Failed to update project status')
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, 'Failed to update project status', token))
     }
   }
 
@@ -105,8 +108,8 @@ export const ProjectsPage: React.FC = () => {
       await createMutation.mutateAsync(formData)
       toast.success('Project created successfully')
       setIsModalOpen(false)
-    } catch {
-      toast.error('Failed to create project')
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, 'Failed to create project', token))
     }
   }
 
@@ -115,8 +118,8 @@ export const ProjectsPage: React.FC = () => {
       try {
         await deleteMutation.mutateAsync(id)
         toast.success('Project deleted successfully')
-      } catch {
-        toast.error('Failed to delete project')
+      } catch (err: unknown) {
+        toast.error(getApiErrorMessage(err, 'Failed to delete project', token))
       }
     }
   }

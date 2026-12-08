@@ -32,8 +32,11 @@ import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
 import { CashFlowChart, CashFlowItem } from '@/components/charts/CashFlowChart'
 import { TransactionModal } from '../components/TransactionModal'
+import { useAuthStore } from '@/features/auth/store'
+import { getApiErrorMessage } from '@/lib/axios'
 
 export const FinancePage: React.FC = () => {
+  const { token } = useAuthStore()
   const { data: transactions = [], isLoading: isTxLoading } = useTransactions()
   const { data: summary } = useFinanceSummary()
   const createMutation = useCreateTransaction()
@@ -67,7 +70,10 @@ export const FinancePage: React.FC = () => {
 
       const cat = t.category || 'GENERAL'
       const matchesCategory =
-        categoryFilter === 'ALL' || cat === categoryFilter
+        categoryFilter === 'ALL' ||
+        cat === categoryFilter ||
+        (categoryFilter === 'SERVER' && cat === 'INFRASTRUCTURE') ||
+        (categoryFilter === 'LICENSE' && cat === 'LICENSES')
 
       return matchesSearch && matchesType && matchesCategory
     })
@@ -88,8 +94,8 @@ export const FinancePage: React.FC = () => {
       await createMutation.mutateAsync(formData)
       toast.success('Transaction recorded in ledger')
       setIsModalOpen(false)
-    } catch {
-      toast.error('Failed to record transaction')
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, 'Failed to record transaction', token))
     }
   }
 
@@ -98,8 +104,8 @@ export const FinancePage: React.FC = () => {
       try {
         await deleteMutation.mutateAsync(id)
         toast.success('Transaction removed')
-      } catch {
-        toast.error('Failed to delete transaction')
+      } catch (err: unknown) {
+        toast.error(getApiErrorMessage(err, 'Failed to delete transaction', token))
       }
     }
   }
@@ -145,6 +151,7 @@ export const FinancePage: React.FC = () => {
           </span>
         )
       case 'SERVER':
+      case 'INFRASTRUCTURE':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
             <Server size={10} /> Cloud / Infra
@@ -157,6 +164,7 @@ export const FinancePage: React.FC = () => {
           </span>
         )
       case 'LICENSE':
+      case 'LICENSES':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
             <Layers size={10} /> Software
@@ -441,6 +449,7 @@ export const FinancePage: React.FC = () => {
               >
                 <option value="ALL">All Categories</option>
                 <option value="CLIENT_PAYMENT">Client Retainer</option>
+                <option value="CONSULTING">Consulting</option>
                 <option value="SERVER">Cloud / Infra</option>
                 <option value="SALARY">Payroll</option>
                 <option value="LICENSE">Software / SaaS</option>

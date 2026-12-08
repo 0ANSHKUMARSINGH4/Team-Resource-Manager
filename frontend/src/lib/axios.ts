@@ -8,6 +8,24 @@ export function isDemoSessionToken(token: string | null): boolean {
   return Boolean(token && token.startsWith(DEMO_TOKEN_PREFIX))
 }
 
+export function getApiErrorMessage(
+  err: unknown,
+  fallback: string,
+  token: string | null
+): string {
+  if (isDemoSessionToken(token)) {
+    return 'Offline Demo Mode is read-only. Sign in once the backend is online to save changes.'
+  }
+  const error = err as { response?: { data?: { message?: string }; status?: number } }
+  if (error.response?.status === 401) {
+    return 'Authentication required. Please sign in again to save changes.'
+  }
+  if (!error.response) {
+    return 'Cannot reach backend server. Please verify the backend service is running and try again.'
+  }
+  return error.response.data?.message || fallback
+}
+
 export const api = axios.create({
   baseURL: API_URL,
   timeout: 20000,

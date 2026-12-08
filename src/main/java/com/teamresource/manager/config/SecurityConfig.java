@@ -79,7 +79,7 @@ public class SecurityConfig {
                 }))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/health", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/health", "/healthz", "/actuator/health", "/error").permitAll()
                         .anyRequest().authenticated()
                 );
 
