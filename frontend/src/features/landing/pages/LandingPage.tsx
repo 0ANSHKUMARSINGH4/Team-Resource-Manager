@@ -12,7 +12,7 @@ import { PricingSection } from '../components/PricingSection'
 import { FaqSection } from '../components/FaqSection'
 import { CtaBanner } from '../components/CtaBanner'
 import { LandingFooter } from '../components/LandingFooter'
-import { RevealOnScroll } from '../components/MotionPrimitives'
+import { RevealOnScroll, SeamlessScrollEffects } from '../components/MotionPrimitives'
 
 export const LandingPage: React.FC = () => {
   useEffect(() => {
@@ -23,6 +23,7 @@ export const LandingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-sans selection:bg-primary/20 selection:text-primary transition-colors">
       <LandingNavbar />
+      <SeamlessScrollEffects />
       <main>
         <HeroSection />
         <RevealOnScroll><LogoCloud /></RevealOnScroll>

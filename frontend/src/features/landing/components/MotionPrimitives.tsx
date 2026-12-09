@@ -193,3 +193,86 @@ export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
     </div>
   )
 }
+
+/**
+ * Seamless theme-blended scroll indicator + floating Back-to-Top action
+ * that replaces the hidden native browser scrollbar.
+ */
+export const SeamlessScrollEffects: React.FC = () => {
+  const [progress, setProgress] = useState(0)
+  const [isScrolling, setIsScrolling] = useState(false)
+  const [showTop, setShowTop] = useState(false)
+
+  useEffect(() => {
+    let idleTimer: number | undefined
+
+    const handleScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      setProgress(pct)
+      setShowTop(window.scrollY > 360)
+      setIsScrolling(true)
+
+      if (idleTimer) window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(() => setIsScrolling(false), 750)
+    }
+
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      if (idleTimer) window.clearTimeout(idleTimer)
+    }
+  }, [])
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  return (
+    <>
+      {/* Minimal ambient scroll-depth thumb floating on the right edge */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed right-2 top-24 bottom-6 w-1 z-40 hidden sm:block transition-opacity duration-500 ${
+          isScrolling ? 'opacity-90' : 'opacity-25'
+        }`}
+      >
+        <div className="relative h-full w-full">
+          <div
+            className="absolute left-0 w-full h-14 rounded-full bg-gradient-to-b from-primary via-violet-500 to-cyan-400 shadow-[0_0_12px_rgba(99,102,241,0.55)] transition-[top,transform] duration-150 ease-out"
+            style={{
+              top: `${(progress * 100).toFixed(2)}%`,
+              transform: `translateY(-${(progress * 100).toFixed(2)}%)`,
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Floating smooth Back-to-Top button */}
+      <button
+        type="button"
+        onClick={scrollToTop}
+        aria-label="Scroll back to top"
+        className={`fixed bottom-6 right-6 z-40 h-11 w-11 rounded-2xl bg-gradient-to-tr from-primary to-violet-600 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:shadow-indigo-500/50 ${
+          showTop
+            ? 'opacity-100 translate-y-0 scale-100'
+            : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
+        }`}
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m18 15-6-6-6 6" />
+        </svg>
+      </button>
+    </>
+  )
+}

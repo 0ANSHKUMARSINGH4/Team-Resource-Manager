@@ -2,7 +2,7 @@ import React from 'react'
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { LandingPage } from '@/features/landing/pages/LandingPage'
-import { LegalInfoPage } from '@/features/landing/components/LegalOverviewModal'
+import { TermsPage, PrivacyPage, OverviewPage } from '@/features/landing/pages/LandingInfoPages'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
@@ -38,15 +38,15 @@ export const router = createBrowserRouter([
   },
   {
     path: '/terms',
-    element: <LegalInfoPage initialTab="terms" />,
+    element: <TermsPage />,
   },
   {
     path: '/privacy',
-    element: <LegalInfoPage initialTab="privacy" />,
+    element: <PrivacyPage />,
   },
   {
     path: '/overview',
-    element: <LegalInfoPage initialTab="overview" />,
+    element: <OverviewPage />,
   },
   {
     path: '/login',
