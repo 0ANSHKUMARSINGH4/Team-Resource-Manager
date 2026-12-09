@@ -201,7 +201,7 @@ export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
 export const SeamlessScrollEffects: React.FC = () => {
   const [progress, setProgress] = useState(0)
   const [isScrolling, setIsScrolling] = useState(false)
-  const [isScrollable, setIsScrollable] = useState(false)
+  const [showButton, setShowButton] = useState(false)
 
   useEffect(() => {
     let idleTimer: number | undefined
@@ -212,7 +212,8 @@ export const SeamlessScrollEffects: React.FC = () => {
       const max = docHeight - viewHeight
       const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
       setProgress(pct)
-      setIsScrollable(max > 120)
+      // Show only between 180px from top and 220px from bottom so footer links stay unobstructed
+      setShowButton(max > 480 && window.scrollY > 180 && window.scrollY < max - 220)
       setIsScrolling(true)
 
       if (idleTimer) window.clearTimeout(idleTimer)
@@ -265,7 +266,7 @@ export const SeamlessScrollEffects: React.FC = () => {
         aria-label={shouldScrollUp ? 'Scroll to top' : 'Scroll to bottom'}
         title={shouldScrollUp ? 'Jump to top' : 'Jump to bottom'}
         className={`fixed bottom-6 right-6 z-40 h-11 w-11 rounded-2xl bg-gradient-to-tr from-primary to-violet-600 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:shadow-indigo-500/50 ${
-          isScrollable
+          showButton
             ? 'opacity-100 translate-y-0 scale-100'
             : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
         }`}
