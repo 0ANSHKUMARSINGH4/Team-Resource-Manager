@@ -28,7 +28,7 @@ export function getApiErrorMessage(
 
 export const api = axios.create({
   baseURL: API_URL,
-  timeout: 20000,
+  timeout: 65000,
   headers: {
     'Content-Type': 'application/json',
   },

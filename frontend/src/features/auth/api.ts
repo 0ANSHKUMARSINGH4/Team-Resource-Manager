@@ -25,10 +25,11 @@ export async function register(data: RegisterRequest): Promise<AuthResponse> {
   return normalizeAuthResponse(response.data)
 }
 
-export async function wakeBackend(): Promise<void> {
+export async function wakeBackend(): Promise<boolean> {
   try {
-    await api.get('/health', { timeout: 15000 })
+    await api.get('/health', { timeout: 120000 })
+    return true
   } catch {
-    // Silent best-effort cold-start wake-up ping
+    return false
   }
 }

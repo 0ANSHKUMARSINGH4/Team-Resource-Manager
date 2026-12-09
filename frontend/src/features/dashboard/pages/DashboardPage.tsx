@@ -14,9 +14,10 @@ import { EmployeeTable } from '@/features/employees/components/EmployeeTable'
 import { EmployeeForm } from '@/features/employees/components/EmployeeForm'
 import { EmployeeDetailDrawer } from '@/features/employees/components/EmployeeDetailDrawer'
 import { useAuthStore } from '@/features/auth/store'
+import { getApiErrorMessage } from '@/lib/axios'
 
 export const DashboardPage: React.FC = () => {
-  const { user } = useAuthStore()
+  const { user, token } = useAuthStore()
   const { data: stats } = useDashboardStats()
   const { data: pagedEmployees, isLoading: isEmployeesLoading } = useEmployees({ size: 5 })
   const createMutation = useCreateEmployee()
@@ -30,8 +31,8 @@ export const DashboardPage: React.FC = () => {
       await createMutation.mutateAsync(formData)
       toast.success('Employee added successfully')
       setIsModalOpen(false)
-    } catch {
-      toast.error('Failed to add employee')
+    } catch (err: unknown) {
+      toast.error(getApiErrorMessage(err, 'Failed to add employee', token))
     }
   }
 
@@ -40,8 +41,8 @@ export const DashboardPage: React.FC = () => {
       try {
         await deleteMutation.mutateAsync(id)
         toast.success('Employee removed')
-      } catch {
-        toast.error('Failed to remove employee')
+      } catch (err: unknown) {
+        toast.error(getApiErrorMessage(err, 'Failed to remove employee', token))
       }
     }
   }
