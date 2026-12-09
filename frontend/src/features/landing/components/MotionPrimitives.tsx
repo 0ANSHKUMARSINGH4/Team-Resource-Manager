@@ -202,15 +202,19 @@ export const SeamlessScrollEffects: React.FC = () => {
   const [progress, setProgress] = useState(0)
   const [isScrolling, setIsScrolling] = useState(false)
   const [showTop, setShowTop] = useState(false)
+  const [showBottom, setShowBottom] = useState(false)
 
   useEffect(() => {
     let idleTimer: number | undefined
 
     const handleScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight
+      const docHeight = document.documentElement.scrollHeight
+      const viewHeight = window.innerHeight
+      const max = docHeight - viewHeight
       const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
       setProgress(pct)
-      setShowTop(window.scrollY > 360)
+      setShowTop(window.scrollY > 240)
+      setShowBottom(max > 240 && window.scrollY < max - 120)
       setIsScrolling(true)
 
       if (idleTimer) window.clearTimeout(idleTimer)
@@ -219,14 +223,20 @@ export const SeamlessScrollEffects: React.FC = () => {
 
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('resize', handleScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', handleScroll)
       if (idleTimer) window.clearTimeout(idleTimer)
     }
   }, [])
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const scrollToBottom = () => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
   }
 
   return (
@@ -249,30 +259,56 @@ export const SeamlessScrollEffects: React.FC = () => {
         </div>
       </div>
 
-      {/* Floating smooth Back-to-Top button */}
-      <button
-        type="button"
-        onClick={scrollToTop}
-        aria-label="Scroll back to top"
-        className={`fixed bottom-6 right-6 z-40 h-11 w-11 rounded-2xl bg-gradient-to-tr from-primary to-violet-600 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:shadow-indigo-500/50 ${
-          showTop
-            ? 'opacity-100 translate-y-0 scale-100'
-            : 'opacity-0 translate-y-4 scale-90 pointer-events-none'
-        }`}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      {/* Floating smooth Top & Bottom scroll buttons */}
+      <div className="fixed bottom-6 right-6 z-40 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Scroll to top"
+          className={`h-11 w-11 rounded-2xl bg-gradient-to-tr from-primary to-violet-600 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:shadow-indigo-500/50 ${
+            showTop
+              ? 'opacity-100 translate-y-0 scale-100'
+              : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
+          }`}
         >
-          <path d="m18 15-6-6-6 6" />
-        </svg>
-      </button>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m18 15-6-6-6 6" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={scrollToBottom}
+          aria-label="Scroll to bottom"
+          className={`h-11 w-11 rounded-2xl bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-indigo-200 dark:border-slate-700 text-primary dark:text-indigo-400 shadow-lg shadow-indigo-500/15 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:border-primary ${
+            showBottom
+              ? 'opacity-100 translate-y-0 scale-100'
+              : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
+          }`}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
     </>
   )
 }

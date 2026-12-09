@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { LandingNavbar } from '../components/LandingNavbar'
 import { HeroSection } from '../components/HeroSection'
 import { LogoCloud } from '../components/LogoCloud'
@@ -15,10 +16,19 @@ import { LandingFooter } from '../components/LandingFooter'
 import { RevealOnScroll, SeamlessScrollEffects } from '../components/MotionPrimitives'
 
 export const LandingPage: React.FC = () => {
+  const location = useLocation()
+  const restoreScrollY = (location.state as { restoreScrollY?: number } | null)?.restoreScrollY
+
   useEffect(() => {
-    window.scrollTo(0, 0)
     document.title = 'Team Resource Manager | Modern Enterprise CRM & Resource Engine'
-  }, [])
+    if (typeof restoreScrollY === 'number') {
+      const raf = window.requestAnimationFrame(() => {
+        window.scrollTo({ top: restoreScrollY, behavior: 'auto' })
+      })
+      return () => window.cancelAnimationFrame(raf)
+    }
+    window.scrollTo(0, 0)
+  }, [restoreScrollY])
 
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-sans selection:bg-primary/20 selection:text-primary transition-colors">

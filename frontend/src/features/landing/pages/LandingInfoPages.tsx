@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Code2,
@@ -23,6 +23,7 @@ export type AllowedLandingDoc = 'terms' | 'privacy' | 'overview'
 
 interface LocationGateState {
   allowedFromLanding?: AllowedLandingDoc
+  returnScrollY?: number
 }
 
 interface InfoPageShellProps {
@@ -47,6 +48,7 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
   children,
 }) => {
   const location = useLocation()
+  const navigate = useNavigate()
   const state = (location.state as LocationGateState | null) ?? null
   const isAllowed = state?.allowedFromLanding === docKey
 
@@ -61,6 +63,14 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
     return <Navigate to="/" replace />
   }
 
+  const handleBack = () => {
+    navigate('/', {
+      state: {
+        restoreScrollY: typeof state?.returnScrollY === 'number' ? state.returnScrollY : 0,
+      },
+    })
+  }
+
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-100 font-sans transition-colors">
       <LandingNavbar />
@@ -69,13 +79,14 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
       <InteractiveAuroraField className="min-h-[calc(100vh-5rem)] bg-gradient-to-b from-indigo-50/50 via-white to-transparent dark:from-slate-900/50 dark:via-slate-900 dark:to-slate-900 py-14 sm:py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <RevealOnScroll>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 text-xs font-bold text-primary dark:text-indigo-400 hover:border-primary/60 hover:-translate-x-0.5 transition-all shadow-xs mb-8"
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 text-xs font-bold text-primary dark:text-indigo-400 hover:border-primary/60 hover:-translate-x-0.5 transition-all shadow-xs mb-8 cursor-pointer"
             >
               <ArrowLeft size={15} />
-              <span>Back to Landing Page</span>
-            </Link>
+              <span>Back</span>
+            </button>
           </RevealOnScroll>
 
           <RevealOnScroll delayMs={80}>
@@ -115,14 +126,8 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
                   {children}
                 </div>
 
-                <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-400 dark:text-slate-500">
+                <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-xs text-gray-400 dark:text-slate-500">
                   <span>Team Resource Manager (TRM) • Personal Project Showcase</span>
-                  <Link
-                    to="/"
-                    className="inline-flex items-center gap-1.5 font-bold text-primary dark:text-indigo-400 hover:underline"
-                  >
-                    <ArrowLeft size={14} /> Return Home
-                  </Link>
                 </div>
               </article>
             </TiltSpotlightCard>

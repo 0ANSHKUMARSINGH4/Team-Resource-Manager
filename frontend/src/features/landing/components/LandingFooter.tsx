@@ -1,7 +1,18 @@
 import React from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 
 export const LandingFooter: React.FC = () => {
+  const navigate = useNavigate()
+
+  const openLandingDoc = (doc: 'terms' | 'privacy' | 'overview') => {
+    navigate(`/${doc}`, {
+      state: {
+        allowedFromLanding: doc,
+        returnScrollY: window.scrollY,
+      },
+    })
+  }
+
   return (
     <footer className="border-t border-gray-100 dark:border-slate-800 bg-white dark:bg-slate-900 text-gray-600 dark:text-slate-400 text-xs transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -81,13 +92,13 @@ export const LandingFooter: React.FC = () => {
                 </a>
               </li>
               <li>
-                <Link
-                  to="/overview"
-                  state={{ allowedFromLanding: 'overview' }}
-                  className="hover:text-primary dark:hover:text-indigo-400 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => openLandingDoc('overview')}
+                  className="hover:text-primary dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 >
                   Overview &amp; Docs
-                </Link>
+                </button>
               </li>
               <li>
                 <a href="#comparison" className="hover:text-primary dark:hover:text-indigo-400 transition-colors">
@@ -130,27 +141,27 @@ export const LandingFooter: React.FC = () => {
         <div className="pt-8 border-t border-gray-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-gray-400 dark:text-slate-500">
           <p>© {new Date().getFullYear()} Team Resource Manager (TRM). Personal Project by Ansh Kumar Singh.</p>
           <div className="flex gap-6">
-            <Link
-              to="/terms"
-              state={{ allowedFromLanding: 'terms' }}
-              className="hover:text-primary dark:hover:text-indigo-400 transition-colors"
+            <button
+              type="button"
+              onClick={() => openLandingDoc('terms')}
+              className="hover:text-primary dark:hover:text-indigo-400 transition-colors cursor-pointer"
             >
               Terms of Service
-            </Link>
-            <Link
-              to="/privacy"
-              state={{ allowedFromLanding: 'privacy' }}
-              className="hover:text-primary dark:hover:text-indigo-400 transition-colors"
+            </button>
+            <button
+              type="button"
+              onClick={() => openLandingDoc('privacy')}
+              className="hover:text-primary dark:hover:text-indigo-400 transition-colors cursor-pointer"
             >
               Privacy Policy
-            </Link>
-            <Link
-              to="/overview"
-              state={{ allowedFromLanding: 'overview' }}
-              className="hover:text-primary dark:hover:text-indigo-400 transition-colors"
+            </button>
+            <button
+              type="button"
+              onClick={() => openLandingDoc('overview')}
+              className="hover:text-primary dark:hover:text-indigo-400 transition-colors cursor-pointer"
             >
               Overview
-            </Link>
+            </button>
           </div>
         </div>
       </div>
