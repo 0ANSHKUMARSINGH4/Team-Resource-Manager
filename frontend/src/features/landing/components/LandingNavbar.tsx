@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Sun, Moon, ArrowRight, LayoutDashboard, LogIn } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
@@ -8,8 +8,19 @@ export const LandingNavbar: React.FC = () => {
   const { isDark, toggleDarkMode } = useDarkMode()
   const { isAuthenticated, token } = useAuthStore()
   const navigate = useNavigate()
+  const [scrollPct, setScrollPct] = useState(0)
 
   const isLoggedIn = Boolean(token || isAuthenticated)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setScrollPct(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   return (
     <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-gray-100 dark:border-slate-800 transition-colors">
@@ -84,7 +95,7 @@ export const LandingNavbar: React.FC = () => {
               </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold text-sm shadow-md shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 hover:-translate-y-0.5"
+                className="btn-shimmer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-bold text-sm shadow-md shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 hover:-translate-y-0.5"
               >
                 <span>Get Started Free</span>
                 <ArrowRight size={16} />
@@ -92,6 +103,13 @@ export const LandingNavbar: React.FC = () => {
             </>
           )}
         </div>
+      </div>
+      {/* Live Scroll Progress Track */}
+      <div className="h-[2px] w-full bg-transparent overflow-hidden">
+        <div
+          className="h-full bg-gradient-to-r from-primary via-violet-500 to-cyan-400 transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollPct}%` }}
+        />
       </div>
     </header>
   )

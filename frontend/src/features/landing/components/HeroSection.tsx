@@ -17,6 +17,7 @@ import {
   Search,
   ArrowUpRight,
 } from 'lucide-react'
+import { InteractiveAuroraField, TiltSpotlightCard } from './MotionPrimitives'
 
 type HeroTab = 'kpi' | 'kanban' | 'talent' | 'command'
 
@@ -62,32 +63,30 @@ export const HeroSection: React.FC = () => {
   ].filter((c) => c.title.toLowerCase().includes(commandQuery.toLowerCase()))
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-gradient-to-b from-indigo-50/50 via-white to-transparent dark:from-slate-900/50 dark:via-slate-900 dark:to-slate-900">
-      {/* Ambient background glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-gradient-to-tr from-primary/20 via-violet-500/20 to-pink-500/10 blur-[130px] rounded-full pointer-events-none -z-10" />
+    <InteractiveAuroraField className="bg-gradient-to-b from-indigo-50/50 via-white to-transparent dark:from-slate-900/50 dark:via-slate-900 dark:to-slate-900">
+      <section className="relative pt-12 pb-20 md:pt-20 md:pb-28">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          {/* Release Pill Badge */}
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-indigo-100 dark:border-slate-700 shadow-sm text-xs font-bold text-gray-800 dark:text-gray-200 mb-8 animate-float-slow hover:border-primary/50 transition-colors">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+            <span className="text-primary dark:text-indigo-400 font-extrabold uppercase tracking-wide">
+              Enterprise CRM 2.3
+            </span>
+            <span className="text-gray-300 dark:text-slate-600">|</span>
+            <span className="flex items-center gap-1 text-gray-600 dark:text-slate-300">
+              Next-Gen Resource Intelligence &amp; Delivery
+              <Sparkles size={14} className="text-amber-500 ml-1 inline" />
+            </span>
+          </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        {/* Release Pill Badge */}
-        <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 shadow-sm text-xs font-bold text-gray-800 dark:text-gray-200 mb-8 animate-in fade-in slide-in-from-bottom-3 duration-500 hover:border-primary/50 transition-colors">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
-          <span className="text-primary dark:text-indigo-400 font-extrabold uppercase tracking-wide">
-            Enterprise CRM 2.3
-          </span>
-          <span className="text-gray-300 dark:text-slate-600">|</span>
-          <span className="flex items-center gap-1 text-gray-600 dark:text-slate-300">
-            Next-Gen Resource Intelligence & Delivery
-            <Sparkles size={14} className="text-amber-500 ml-1 inline" />
-          </span>
-        </div>
-
-        {/* Main Headline */}
-        <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-gray-950 dark:text-white tracking-tight leading-[1.08] max-w-5xl mx-auto">
-          The Intelligent CRM for{' '}
-          <span className="bg-gradient-to-r from-primary via-indigo-600 to-violet-500 bg-clip-text text-transparent">
-            High-Velocity
-          </span>{' '}
-          Resource Teams.
-        </h1>
+          {/* Main Headline */}
+          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-gray-950 dark:text-white tracking-tight leading-[1.08] max-w-5xl mx-auto animate-panel-enter">
+            The Intelligent CRM for{' '}
+            <span className="bg-gradient-to-r from-primary via-violet-500 to-cyan-500 animate-gradient-flow bg-clip-text text-transparent">
+              High-Velocity
+            </span>{' '}
+            Resource Teams.
+          </h1>
 
         {/* Sub-headline */}
         <p className="mt-6 text-lg sm:text-xl text-gray-600 dark:text-slate-300 max-w-3xl mx-auto font-normal leading-relaxed">
@@ -101,7 +100,7 @@ export const HeroSection: React.FC = () => {
         <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link
             to="/login"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-primary via-indigo-600 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-extrabold text-base shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5 transition-all cursor-pointer"
+            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-primary via-indigo-600 to-violet-600 hover:from-indigo-600 hover:to-violet-700 text-white font-extrabold text-base shadow-xl shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-0.5 transition-all cursor-pointer"
           >
             <span>Launch Live Console</span>
             <ArrowRight size={18} />
@@ -169,9 +168,10 @@ export const HeroSection: React.FC = () => {
           </div>
         </div>
 
-        {/* 🌟 Interactive Sandbox Console (4 Live Modes) */}
+        {/* Interactive Sandbox Console (4 Live Modes) */}
         <div className="mt-12 relative mx-auto max-w-6xl">
-          <div className="relative rounded-3xl p-2 sm:p-4 bg-gradient-to-b from-white/95 via-white/70 to-white/30 dark:from-slate-800/95 dark:via-slate-800/70 dark:to-slate-800/30 border border-gray-200/90 dark:border-slate-700 shadow-2xl backdrop-blur-xl">
+          <TiltSpotlightCard maxTilt={2} className="rounded-3xl">
+            <div className="relative rounded-3xl p-2 sm:p-4 bg-gradient-to-b from-white/95 via-white/70 to-white/30 dark:from-slate-800/95 dark:via-slate-800/70 dark:to-slate-800/30 border border-gray-200/90 dark:border-slate-700 shadow-2xl backdrop-blur-xl">
             {/* Top Mock Window Header with View Switcher Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-gray-100 dark:border-slate-700/60 px-3">
               <div className="flex items-center gap-2">
@@ -234,7 +234,10 @@ export const HeroSection: React.FC = () => {
             </div>
 
             {/* Console Body Depending on Active Tab */}
-            <div className="bg-slate-50/70 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 text-left border border-gray-100 dark:border-slate-800 transition-all min-h-[380px]">
+            <div
+              key={activeTab}
+              className="animate-panel-enter bg-slate-50/70 dark:bg-slate-900/90 rounded-2xl p-4 sm:p-6 text-left border border-gray-100 dark:border-slate-800 transition-all min-h-[380px]"
+            >
               {/* TAB 1: EXECUTIVE KPI */}
               {activeTab === 'kpi' && (
                 <div className="space-y-6 animate-in fade-in duration-300">
@@ -586,8 +589,13 @@ export const HeroSection: React.FC = () => {
               )}
             </div>
           </div>
+          </TiltSpotlightCard>
+          <p className="mt-4 text-[11px] font-semibold text-gray-400 dark:text-slate-500">
+            Interactive canvas — move your cursor, click empty background for ripples, or switch console tabs above
+          </p>
         </div>
       </div>
     </section>
+    </InteractiveAuroraField>
   )
 }

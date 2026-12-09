@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Layers
 } from 'lucide-react'
+import { TiltSpotlightCard } from './MotionPrimitives'
 
 export const FeatureBentoGrid: React.FC = () => {
   return (
@@ -29,7 +30,8 @@ export const FeatureBentoGrid: React.FC = () => {
         {/* Bento Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: 360 Talent Directory (2 cols) */}
-          <div className="md:col-span-2 group relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-xl">
+          <TiltSpotlightCard maxTilt={2.5} className="md:col-span-2 rounded-2xl">
+          <div className="h-full group relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 rounded-xl bg-primary text-white shadow-md shadow-indigo-500/30">
                 <Users size={24} />
@@ -84,9 +86,11 @@ export const FeatureBentoGrid: React.FC = () => {
               </div>
             </div>
           </div>
+          </TiltSpotlightCard>
 
           {/* Card 2: Interactive Kanban (1 col) */}
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-violet-500/50 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between">
+          <TiltSpotlightCard maxTilt={3} className="rounded-2xl">
+          <div className="h-full group relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-violet-500/50 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-3 rounded-xl bg-violet-600 text-white shadow-md shadow-violet-500/30">
@@ -118,9 +122,11 @@ export const FeatureBentoGrid: React.FC = () => {
               </div>
             </div>
           </div>
+          </TiltSpotlightCard>
 
           {/* Card 3: Real-Time Financial Ledger (1 col) */}
-          <div className="group relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-emerald-500/50 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between">
+          <TiltSpotlightCard maxTilt={3} className="rounded-2xl">
+          <div className="h-full group relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-emerald-500/50 transition-all shadow-sm hover:shadow-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-3 mb-4">
                 <div className="p-3 rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-500/30">
@@ -150,9 +156,11 @@ export const FeatureBentoGrid: React.FC = () => {
               </div>
             </div>
           </div>
+          </TiltSpotlightCard>
 
           {/* Card 4: Visual Milestone Calendar (2 cols) */}
-          <div className="md:col-span-2 group relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-xl">
+          <TiltSpotlightCard maxTilt={2.5} className="md:col-span-2 rounded-2xl">
+          <div className="h-full group relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-50/60 via-white to-white dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-800/30 p-8 border border-gray-200 dark:border-slate-700 hover:border-primary/50 transition-all shadow-sm hover:shadow-xl">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-3 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-500/30">
                 <Calendar size={24} />
@@ -178,7 +186,7 @@ export const FeatureBentoGrid: React.FC = () => {
               {[...Array(14)].map((_, i) => (
                 <div
                   key={i}
-                  className={`p-2 rounded-lg font-bold border transition-colors ${
+                  className={`p-2 rounded-lg font-bold border transition-all duration-200 hover:scale-110 hover:bg-primary hover:text-white hover:border-primary cursor-pointer ${
                     i === 4
                       ? 'bg-primary text-white border-primary shadow-sm'
                       : i === 11
@@ -191,6 +199,7 @@ export const FeatureBentoGrid: React.FC = () => {
               ))}
             </div>
           </div>
+          </TiltSpotlightCard>
 
           {/* Card 5: Enterprise Security & Stack (3 cols) */}
           <div className="md:col-span-3 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 p-8 md:p-10 text-white shadow-xl border border-slate-800 relative overflow-hidden">

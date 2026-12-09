@@ -12,6 +12,7 @@ import { PricingSection } from '../components/PricingSection'
 import { FaqSection } from '../components/FaqSection'
 import { CtaBanner } from '../components/CtaBanner'
 import { LandingFooter } from '../components/LandingFooter'
+import { RevealOnScroll } from '../components/MotionPrimitives'
 
 export const LandingPage: React.FC = () => {
   useEffect(() => {
@@ -24,16 +25,16 @@ export const LandingPage: React.FC = () => {
       <LandingNavbar />
       <main>
         <HeroSection />
-        <LogoCloud />
-        <FeatureBentoGrid />
-        <AppDrawerShowcase />
-        <InteractiveProductTour />
-        <RoiCalculatorSection />
-        <CrmComparisonTable />
-        <TestimonialsSection />
-        <PricingSection />
-        <FaqSection />
-        <CtaBanner />
+        <RevealOnScroll><LogoCloud /></RevealOnScroll>
+        <RevealOnScroll><FeatureBentoGrid /></RevealOnScroll>
+        <RevealOnScroll><AppDrawerShowcase /></RevealOnScroll>
+        <RevealOnScroll><InteractiveProductTour /></RevealOnScroll>
+        <RevealOnScroll><RoiCalculatorSection /></RevealOnScroll>
+        <RevealOnScroll><CrmComparisonTable /></RevealOnScroll>
+        <RevealOnScroll><TestimonialsSection /></RevealOnScroll>
+        <RevealOnScroll><PricingSection /></RevealOnScroll>
+        <RevealOnScroll><FaqSection /></RevealOnScroll>
+        <RevealOnScroll><CtaBanner /></RevealOnScroll>
       </main>
       <LandingFooter />
     </div>

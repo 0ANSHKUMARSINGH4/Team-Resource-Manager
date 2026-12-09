@@ -17,15 +17,21 @@ export const LogoCloud: React.FC = () => {
           Trusted by operations and engineering teams at modern enterprises
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-8 items-center justify-center opacity-70 dark:opacity-60 grayscale hover:grayscale-0 transition-all">
-          {logos.map((logo) => (
-            <div
-              key={logo.name}
-              className="flex items-center justify-center font-black tracking-wider text-sm sm:text-base text-gray-700 dark:text-slate-300 hover:text-primary dark:hover:text-indigo-400 transition-colors cursor-default"
-            >
-              {logo.symbol}
-            </div>
-          ))}
+        <div className="relative overflow-hidden py-2">
+          {/* Soft gradient edge masks */}
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white dark:from-slate-900 to-transparent z-10" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white dark:from-slate-900 to-transparent z-10" />
+
+          <div className="flex w-max animate-marquee gap-12 items-center opacity-75 dark:opacity-65">
+            {[...logos, ...logos].map((logo, idx) => (
+              <div
+                key={`${logo.name}-${idx}`}
+                className="flex items-center justify-center font-black tracking-wider text-sm sm:text-base text-gray-700 dark:text-slate-300 hover:text-primary dark:hover:text-indigo-400 hover:scale-110 transition-all cursor-default px-4"
+              >
+                {logo.symbol}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>
