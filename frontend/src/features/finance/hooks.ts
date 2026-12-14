@@ -6,6 +6,8 @@ import {
   deleteTransaction,
 } from './api'
 import type { Transaction, TransactionRequest, FinanceSummary } from './types'
+import { useAuthStore } from '@/features/auth/store'
+import { isDemoSessionToken } from '@/lib/axios'
 
 const fallbackTransactions: Transaction[] = [
   {
@@ -67,23 +69,27 @@ const fallbackSummary: FinanceSummary = {
 }
 
 export function useTransactions() {
+  const token = useAuthStore((s) => s.token)
   return useQuery<Transaction[]>({
     queryKey: ['finance-transactions'],
     queryFn: async () => {
       const data = await getTransactions()
-      return data && data.length > 0 ? data : fallbackTransactions
+      return Array.isArray(data) && data.length > 0 ? data : fallbackTransactions
     },
+    enabled: Boolean(token) && !isDemoSessionToken(token),
     placeholderData: fallbackTransactions,
   })
 }
 
 export function useFinanceSummary() {
+  const token = useAuthStore((s) => s.token)
   return useQuery<FinanceSummary>({
     queryKey: ['finance-summary'],
     queryFn: async () => {
       const data = await getFinanceSummary()
       return data || fallbackSummary
     },
+    enabled: Boolean(token) && !isDemoSessionToken(token),
     placeholderData: fallbackSummary,
   })
 }

@@ -51,7 +51,13 @@ export const AppDrawerPage: React.FC = () => {
   const [hoveredDockIndex, setHoveredDockIndex] = useState<number | null>(null)
 
   // Drag end cleanup timer
-  const cleanupTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const cleanupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (cleanupTimerRef.current) clearTimeout(cleanupTimerRef.current)
+    }
+  }, [])
 
   // Auto-dismiss toast
   useEffect(() => {

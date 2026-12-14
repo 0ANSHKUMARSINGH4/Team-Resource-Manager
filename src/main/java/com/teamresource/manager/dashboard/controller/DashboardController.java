@@ -4,6 +4,7 @@ import com.teamresource.manager.dashboard.dto.DashboardStatsResponse;
 import com.teamresource.manager.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +21,7 @@ public class DashboardController {
     private final EmployeeRepository employeeRepository;
 
     @GetMapping("/overview")
+    @Transactional(readOnly = true)
     public ResponseEntity<DashboardStatsResponse> getOverview() {
         long totalEmployees = employeeRepository.count();
 

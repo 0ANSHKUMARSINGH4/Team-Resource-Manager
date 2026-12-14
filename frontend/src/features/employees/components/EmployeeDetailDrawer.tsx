@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Mail,
   Building,
@@ -40,6 +40,15 @@ export const EmployeeDetailDrawer: React.FC<EmployeeDetailDrawerProps> = ({
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [notes, setNotes] = useState('')
   const [isSavingNotes, setIsSavingNotes] = useState(false)
+  const notesTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (notesTimerRef.current !== null) {
+        window.clearTimeout(notesTimerRef.current)
+      }
+    }
+  }, [])
 
   if (!employee) return null
 
@@ -47,7 +56,10 @@ export const EmployeeDetailDrawer: React.FC<EmployeeDetailDrawerProps> = ({
 
   const handleSaveNotes = () => {
     setIsSavingNotes(true)
-    setTimeout(() => {
+    if (notesTimerRef.current !== null) {
+      window.clearTimeout(notesTimerRef.current)
+    }
+    notesTimerRef.current = window.setTimeout(() => {
       setIsSavingNotes(false)
       toast.success('Manager note saved for ' + employee.name)
     }, 300)
@@ -141,7 +153,7 @@ export const EmployeeDetailDrawer: React.FC<EmployeeDetailDrawerProps> = ({
               <Mail size={14} /> Send Email
             </a>
           )}
-          {onDelete && (
+          {onDelete && employee?.id != null && (
             <button
               onClick={() => {
                 onClose()
@@ -237,7 +249,7 @@ export const EmployeeDetailDrawer: React.FC<EmployeeDetailDrawerProps> = ({
                   System ID
                 </span>
                 <div className="text-sm font-mono font-bold text-gray-800 dark:text-white">
-                  TRM-{employee.id.toString().padStart(4, '0')}
+                  TRM-{(employee?.id ?? 0).toString().padStart(4, '0')}
                 </div>
               </div>
             </div>

@@ -157,6 +157,14 @@ function getInitialPinnedIds(): string[] {
   return DEFAULT_PINNED_IDS
 }
 
+function savePinnedIds(ids: string[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids))
+  } catch (e) {
+    console.warn('Failed to persist pinned features to storage', e)
+  }
+}
+
 interface AppDrawerState {
   isDrawerOpen: boolean
   pinnedIds: string[]
@@ -204,7 +212,7 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
       } else {
         updated.push(id)
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+      savePinnedIds(updated)
       const feature = ALL_FEATURES.find((f) => f.id === id)
       set({
         pinnedIds: updated,
@@ -216,7 +224,7 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
   unpinFeature: (id: string) => {
     const { pinnedIds } = get()
     const updated = pinnedIds.filter((item) => item !== id)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+    savePinnedIds(updated)
     const feature = ALL_FEATURES.find((f) => f.id === id)
     set({
       pinnedIds: updated,
@@ -246,7 +254,7 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
     const updated = [...pinnedIds]
     const [moved] = updated.splice(sourceIndex, 1)
     updated.splice(destinationIndex, 0, moved)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+    savePinnedIds(updated)
     set({
       pinnedIds: updated,
       toastMessage: 'Reordered sidebar dock items',
@@ -279,16 +287,16 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
       })
     }
 
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+    savePinnedIds(updated)
   },
 
   setPinnedIds: (newOrder: string[]) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newOrder))
+    savePinnedIds(newOrder)
     set({ pinnedIds: newOrder })
   },
 
   resetToDefault: () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PINNED_IDS))
+    savePinnedIds(DEFAULT_PINNED_IDS)
     set({
       pinnedIds: DEFAULT_PINNED_IDS,
       toastMessage: 'Reset sidebar dock to default setup',
@@ -297,7 +305,7 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
 
   pinAll: () => {
     const allIds = ALL_FEATURES.map((f) => f.id)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(allIds))
+    savePinnedIds(allIds)
     set({
       pinnedIds: allIds,
       toastMessage: 'Pinned all apps to sidebar dock',
@@ -305,7 +313,7 @@ export const useAppDrawerStore = create<AppDrawerState>((set, get) => ({
   },
 
   clearDock: () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    savePinnedIds([])
     set({
       pinnedIds: [],
       toastMessage: 'Cleaned all apps from sidebar dock',

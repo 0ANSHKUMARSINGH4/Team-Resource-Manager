@@ -14,15 +14,25 @@ spring:
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 3
+      maximum-pool-size: 6
       minimum-idle: 1
-      idle-timeout: 30000
-      max-lifetime: 60000
+      idle-timeout: 300000
+      max-lifetime: 1800000
       connection-timeout: 20000
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
+    properties:
+      hibernate:
+        query:
+          plan_cache_max_size: 64
+          plan_parameter_metadata_max_size: 32
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100
 
   h2:
     console:

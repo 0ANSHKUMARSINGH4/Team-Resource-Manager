@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { User, Camera } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card } from '@/components/ui/Card'
@@ -13,12 +13,24 @@ export const ProfilePage: React.FC = () => {
   const [roleTitle, setRoleTitle] = useState(user?.role || 'Team Lead')
   const [email] = useState(user?.email || 'admin@teamresource.com')
   const [isSaving, setIsSaving] = useState(false)
+  const saveTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault()
     setIsSaving(true)
 
-    setTimeout(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current)
+    }
+    saveTimerRef.current = window.setTimeout(() => {
       if (token && user) {
         login(token, {
           ...user,

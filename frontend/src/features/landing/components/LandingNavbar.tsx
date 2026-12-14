@@ -10,16 +10,30 @@ export const LandingNavbar: React.FC = () => {
   const navigate = useNavigate()
   const [scrollPct, setScrollPct] = useState(0)
 
-  const isLoggedIn = Boolean(token || isAuthenticated)
+  const isLoggedIn = Boolean(token && token.trim() && isAuthenticated)
 
   useEffect(() => {
-    const onScroll = () => {
+    let rafId: number | null = null
+
+    const updateScroll = () => {
+      rafId = null
       const max = document.documentElement.scrollHeight - window.innerHeight
-      setScrollPct(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0)
+      const nextPct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0
+      setScrollPct((prev) => (Math.abs(prev - nextPct) > 0.2 ? nextPct : prev))
     }
-    onScroll()
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScroll)
+      }
+    }
+
+    updateScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+    }
   }, [])
 
   return (

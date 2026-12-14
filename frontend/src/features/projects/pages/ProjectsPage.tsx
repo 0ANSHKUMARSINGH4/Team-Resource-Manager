@@ -30,7 +30,8 @@ import { getApiErrorMessage } from '@/lib/axios'
 
 export const ProjectsPage: React.FC = () => {
   const { token } = useAuthStore()
-  const { data: projects = [], isLoading } = useProjects()
+  const { data: rawProjects, isLoading } = useProjects()
+  const projects = useMemo(() => (Array.isArray(rawProjects) ? rawProjects : []), [rawProjects])
   const createMutation = useCreateProject()
   const updateStatusMutation = useUpdateProjectStatus()
   const deleteMutation = useDeleteProject()

@@ -28,6 +28,8 @@ interface NotificationState {
   clearAll: () => void
 }
 
+const MAX_NOTIFICATIONS = 50
+
 let counter = 0
 
 // Seed some initial notifications so the bell icon shows activity
@@ -91,10 +93,13 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       timestamp: new Date(),
       read: false,
     }
-    set((s) => ({
-      notifications: [notification, ...s.notifications],
-      unreadCount: s.unreadCount + 1,
-    }))
+    set((s) => {
+      const nextNotifications = [notification, ...s.notifications].slice(0, MAX_NOTIFICATIONS)
+      return {
+        notifications: nextNotifications,
+        unreadCount: nextNotifications.filter((item) => !item.read).length,
+      }
+    })
   },
 
   markAsRead: (id) => {

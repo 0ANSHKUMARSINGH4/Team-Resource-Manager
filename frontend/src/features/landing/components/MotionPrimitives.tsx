@@ -1,5 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react'
 
+const revealCallbacks = new WeakMap<Element, () => void>()
+let sharedRevealObserver: IntersectionObserver | null = null
+
+function getSharedRevealObserver(): IntersectionObserver | null {
+  if (typeof IntersectionObserver === 'undefined') return null
+  if (!sharedRevealObserver) {
+    sharedRevealObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const cb = revealCallbacks.get(entry.target)
+            if (cb) {
+              cb()
+              revealCallbacks.delete(entry.target)
+              sharedRevealObserver?.unobserve(entry.target)
+            }
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+    )
+  }
+  return sharedRevealObserver
+}
+
 interface RevealOnScrollProps {
   children: React.ReactNode
   className?: string
@@ -21,30 +46,26 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
     const el = ref.current
     if (!el) return
 
-    if (typeof IntersectionObserver === 'undefined') {
+    const observer = getSharedRevealObserver()
+    if (!observer) {
       setVisible(true)
       return
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
-    )
-
+    revealCallbacks.set(el, () => setVisible(true))
     observer.observe(el)
-    return () => observer.disconnect()
+
+    return () => {
+      revealCallbacks.delete(el)
+      observer.unobserve(el)
+    }
   }, [])
 
   return (
     <div
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out will-change-transform ${
+      className={`transition-all duration-700 ease-out ${
         visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-[0.985]'
       } ${className}`}
     >
@@ -61,6 +82,7 @@ interface TiltSpotlightCardProps {
 
 /**
  * Interactive 3D perspective card with cursor-following radial spotlight glare.
+ * Driven via CSS variables + rAF to avoid React re-renders on mousemove.
  */
 export const TiltSpotlightCard: React.FC<TiltSpotlightCardProps> = ({
   children,
@@ -68,42 +90,95 @@ export const TiltSpotlightCard: React.FC<TiltSpotlightCardProps> = ({
   maxTilt = 4,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null)
-  const [transform, setTransform] = useState('perspective(1200px) rotateX(0deg) rotateY(0deg)')
-  const [glowPos, setGlowPos] = useState({ x: 50, y: 50, active: false })
+  const rectRef = useRef<DOMRect | null>(null)
+  const rectDirtyRef = useRef(true)
+  const rafRef = useRef<number | null>(null)
+  const coordsRef = useRef({ x: 0, y: 0 })
+
+  useEffect(() => {
+    const markDirty = () => {
+      rectDirtyRef.current = true
+    }
+    window.addEventListener('resize', markDirty, { passive: true })
+    window.addEventListener('scroll', markDirty, { passive: true })
+    return () => {
+      window.removeEventListener('resize', markDirty)
+      window.removeEventListener('scroll', markDirty)
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+      }
+    }
+  }, [])
+
+  const handleMouseEnter = () => {
+    if (cardRef.current) {
+      rectRef.current = cardRef.current.getBoundingClientRect()
+      rectDirtyRef.current = false
+    }
+  }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = cardRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const xPct = (e.clientX - rect.left) / rect.width
-    const yPct = (e.clientY - rect.top) / rect.height
+    coordsRef.current.x = e.clientX
+    coordsRef.current.y = e.clientY
 
-    const rotateY = (xPct - 0.5) * maxTilt * 2
-    const rotateX = -(yPct - 0.5) * maxTilt * 2
+    if (rafRef.current !== null) return
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null
+      const el = cardRef.current
+      if (!el) return
 
-    setTransform(`perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`)
-    setGlowPos({ x: xPct * 100, y: yPct * 100, active: true })
+      if (!rectRef.current || rectDirtyRef.current) {
+        rectRef.current = el.getBoundingClientRect()
+        rectDirtyRef.current = false
+      }
+      const rect = rectRef.current
+      if (!rect.width || !rect.height) return
+
+      const xPct = Math.min(1, Math.max(0, (coordsRef.current.x - rect.left) / rect.width))
+      const yPct = Math.min(1, Math.max(0, (coordsRef.current.y - rect.top) / rect.height))
+      const rotateY = (xPct - 0.5) * maxTilt * 2
+      const rotateX = -(yPct - 0.5) * maxTilt * 2
+
+      el.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`)
+      el.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`)
+      el.style.setProperty('--mx', `${(xPct * 100).toFixed(2)}%`)
+      el.style.setProperty('--my', `${(yPct * 100).toFixed(2)}%`)
+      el.style.setProperty('--glow-opacity', '1')
+    })
   }
 
   const handleMouseLeave = () => {
-    setTransform('perspective(1200px) rotateX(0deg) rotateY(0deg)')
-    setGlowPos((prev) => ({ ...prev, active: false }))
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    rectRef.current = null
+    rectDirtyRef.current = true
+    const el = cardRef.current
+    if (!el) return
+    el.style.setProperty('--rx', '0deg')
+    el.style.setProperty('--ry', '0deg')
+    el.style.setProperty('--glow-opacity', '0')
   }
 
   return (
     <div
       ref={cardRef}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{ transform }}
-      className={`relative transition-transform duration-300 ease-out will-change-transform ${className}`}
+      style={{
+        transform: 'perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))',
+      }}
+      className={`relative transition-transform duration-300 ease-out ${className}`}
     >
       {/* Dynamic cursor spotlight overlay */}
       <div
         className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-10"
         style={{
-          opacity: glowPos.active ? 1 : 0,
-          background: `radial-gradient(520px circle at ${glowPos.x}% ${glowPos.y}%, rgba(99, 102, 241, 0.14), transparent 55%)`,
+          opacity: 'var(--glow-opacity, 0)',
+          background:
+            'radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(99, 102, 241, 0.14), transparent 55%)',
         }}
       />
       {children}
@@ -123,60 +198,141 @@ interface InteractiveAuroraFieldProps {
 }
 
 /**
- * Playable cursor-following aurora backdrop with click ripples and floating orbs.
+ * Playable cursor-following aurora backdrop with click ripples and pre-softened floating orbs.
  */
 export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
   children,
   className = '',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const [cursor, setCursor] = useState({ x: 50, y: 30, active: false })
+  const rectRef = useRef<DOMRect | null>(null)
+  const rectDirtyRef = useRef(true)
+  const rafRef = useRef<number | null>(null)
+  const coordsRef = useRef({ x: 0, y: 0 })
+  const rippleTimersRef = useRef<Set<number>>(new Set())
   const [ripples, setRipples] = useState<Ripple[]>([])
 
-  const updateCursor = (clientX: number, clientY: number) => {
-    const el = containerRef.current
-    if (!el) return
-    const rect = el.getBoundingClientRect()
-    const x = ((clientX - rect.left) / rect.width) * 100
-    const y = ((clientY - rect.top) / rect.height) * 100
-    setCursor({ x, y, active: true })
+  useEffect(() => {
+    const timers = rippleTimersRef.current
+    const markDirty = () => {
+      rectDirtyRef.current = true
+    }
+    window.addEventListener('resize', markDirty, { passive: true })
+    window.addEventListener('scroll', markDirty, { passive: true })
+    return () => {
+      window.removeEventListener('resize', markDirty)
+      window.removeEventListener('scroll', markDirty)
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+      }
+      timers.forEach((timerId) => window.clearTimeout(timerId))
+      timers.clear()
+    }
+  }, [])
+
+  const handleMouseEnter = () => {
+    if (containerRef.current) {
+      rectRef.current = containerRef.current.getBoundingClientRect()
+      rectDirtyRef.current = false
+    }
+  }
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    coordsRef.current.x = e.clientX
+    coordsRef.current.y = e.clientY
+
+    if (rafRef.current !== null) return
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null
+      const el = containerRef.current
+      if (!el) return
+
+      if (!rectRef.current || rectDirtyRef.current) {
+        rectRef.current = el.getBoundingClientRect()
+        rectDirtyRef.current = false
+      }
+      const rect = rectRef.current
+      if (!rect.width || !rect.height) return
+
+      const x = ((coordsRef.current.x - rect.left) / rect.width) * 100
+      const y = ((coordsRef.current.y - rect.top) / rect.height) * 100
+      el.style.setProperty('--cx', `${x.toFixed(2)}%`)
+      el.style.setProperty('--cy', `${y.toFixed(2)}%`)
+      el.style.setProperty('--c-opacity', '1')
+    })
+  }
+
+  const handleMouseLeave = () => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    rectRef.current = null
+    rectDirtyRef.current = true
+    containerRef.current?.style.setProperty('--c-opacity', '0.45')
   }
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = containerRef.current
     if (!el) return
-    const rect = el.getBoundingClientRect()
+    const rect =
+      rectRef.current && !rectDirtyRef.current ? rectRef.current : el.getBoundingClientRect()
+    rectRef.current = rect
+    rectDirtyRef.current = false
+
     const id = Date.now() + Math.random()
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
     setRipples((prev) => [...prev.slice(-4), { id, x, y }])
-    window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
+      rippleTimersRef.current.delete(timerId)
       setRipples((prev) => prev.filter((r) => r.id !== id))
     }, 950)
+    rippleTimersRef.current.add(timerId)
   }
 
   return (
     <div
       ref={containerRef}
-      onMouseMove={(e) => updateCursor(e.clientX, e.clientY)}
-      onMouseLeave={() => setCursor((prev) => ({ ...prev, active: false }))}
+      onMouseEnter={handleMouseEnter}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
       onClick={handleClick}
       className={`relative overflow-hidden ${className}`}
     >
       {/* Subtle architectural dot matrix */}
       <div className="pointer-events-none absolute inset-0 landing-dot-grid opacity-70 -z-20" />
 
-      {/* Drifting living aurora orbs */}
-      <div className="pointer-events-none absolute -top-24 left-1/4 w-[440px] h-[440px] rounded-full bg-gradient-to-tr from-indigo-500/25 via-primary/20 to-violet-400/20 blur-[110px] animate-aurora -z-10" />
-      <div className="pointer-events-none top-1/3 right-[10%] absolute w-[380px] h-[380px] rounded-full bg-gradient-to-bl from-fuchsia-500/20 via-indigo-400/15 to-cyan-400/20 blur-[110px] animate-aurora-reverse -z-10" />
-      <div className="pointer-events-none bottom-0 left-[12%] absolute w-[320px] h-[320px] rounded-full bg-gradient-to-tr from-emerald-400/15 via-indigo-400/15 to-primary/20 blur-[100px] animate-aurora -z-10" />
+      {/* Drifting living aurora orbs (pre-softened radial gradients — zero blur pass) */}
+      <div
+        className="pointer-events-none absolute -top-48 left-1/4 w-[680px] h-[680px] rounded-full animate-aurora -z-10"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(139, 92, 246, 0.12) 40%, transparent 72%)',
+        }}
+      />
+      <div
+        className="pointer-events-none top-1/4 right-[4%] absolute w-[620px] h-[620px] rounded-full animate-aurora-reverse -z-10"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(217, 70, 239, 0.16) 0%, rgba(56, 189, 248, 0.12) 42%, transparent 72%)',
+        }}
+      />
+      <div
+        className="pointer-events-none -bottom-24 left-[6%] absolute w-[540px] h-[540px] rounded-full animate-aurora -z-10"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(52, 211, 153, 0.15) 0%, rgba(99, 102, 241, 0.14) 42%, transparent 72%)',
+        }}
+      />
 
       {/* Interactive liquid cursor glow */}
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-500 -z-10"
         style={{
-          opacity: cursor.active ? 1 : 0.45,
-          background: `radial-gradient(560px circle at ${cursor.x}% ${cursor.y}%, rgba(99, 102, 241, 0.16), rgba(139, 92, 246, 0.08) 38%, transparent 70%)`,
+          opacity: 'var(--c-opacity, 0.45)',
+          background:
+            'radial-gradient(560px circle at var(--cx, 50%) var(--cy, 30%), rgba(99, 102, 241, 0.16), rgba(139, 92, 246, 0.08) 38%, transparent 70%)',
         }}
       />
 
@@ -195,46 +351,70 @@ export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
 }
 
 /**
- * Seamless theme-blended scroll indicator + floating Back-to-Top action
- * that replaces the hidden native browser scrollbar.
+ * Seamless theme-blended scroll indicator + floating Back-to-Top/Bottom action
+ * that replaces the hidden native browser scrollbar without 60fps React re-renders.
  */
 export const SeamlessScrollEffects: React.FC = () => {
-  const [progress, setProgress] = useState(0)
-  const [isScrolling, setIsScrolling] = useState(false)
-  const [showButton, setShowButton] = useState(false)
+  const trackRef = useRef<HTMLDivElement | null>(null)
+  const thumbRef = useRef<HTMLDivElement | null>(null)
+  const [buttonState, setButtonState] = useState({ show: false, up: false })
 
   useEffect(() => {
     let idleTimer: number | undefined
+    let rafId: number | null = null
 
-    const handleScroll = () => {
+    const updateScroll = () => {
+      rafId = null
       const docHeight = document.documentElement.scrollHeight
       const viewHeight = window.innerHeight
       const max = docHeight - viewHeight
       const pct = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
-      setProgress(pct)
-      // Show only between 180px from top and 220px from bottom so footer links stay unobstructed
-      setShowButton(max > 480 && window.scrollY > 180 && window.scrollY < max - 220)
-      setIsScrolling(true)
+      const pctStr = `${(pct * 100).toFixed(2)}%`
+
+      if (thumbRef.current) {
+        thumbRef.current.style.top = pctStr
+        thumbRef.current.style.transform = `translateY(-${pctStr})`
+      }
+
+      if (trackRef.current) {
+        trackRef.current.style.opacity = '0.9'
+      }
 
       if (idleTimer) window.clearTimeout(idleTimer)
-      idleTimer = window.setTimeout(() => setIsScrolling(false), 750)
+      idleTimer = window.setTimeout(() => {
+        if (trackRef.current) {
+          trackRef.current.style.opacity = '0.25'
+        }
+      }, 750)
+
+      // Show only between 180px from top and 220px from bottom so footer links stay unobstructed
+      const nextShow = max > 480 && window.scrollY > 180 && window.scrollY < max - 220
+      const nextUp = pct >= 0.5
+      setButtonState((prev) =>
+        prev.show === nextShow && prev.up === nextUp ? prev : { show: nextShow, up: nextUp }
+      )
     }
 
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', handleScroll, { passive: true })
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateScroll)
+      }
+    }
+
+    updateScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
     return () => {
-      window.removeEventListener('scroll', handleScroll)
-      window.removeEventListener('resize', handleScroll)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
       if (idleTimer) window.clearTimeout(idleTimer)
     }
   }, [])
 
-  const shouldScrollUp = progress >= 0.5
-
   const handleToggleScroll = () => {
     window.scrollTo({
-      top: shouldScrollUp ? 0 : document.documentElement.scrollHeight,
+      top: buttonState.up ? 0 : document.documentElement.scrollHeight,
       behavior: 'smooth',
     })
   }
@@ -243,17 +423,18 @@ export const SeamlessScrollEffects: React.FC = () => {
     <>
       {/* Minimal ambient scroll-depth thumb floating on the right edge */}
       <div
+        ref={trackRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed right-2 top-24 bottom-6 w-1 z-40 hidden sm:block transition-opacity duration-500 ${
-          isScrolling ? 'opacity-90' : 'opacity-25'
-        }`}
+        style={{ opacity: 0.25 }}
+        className="pointer-events-none fixed right-2 top-24 bottom-6 w-1 z-40 hidden sm:block transition-opacity duration-500"
       >
         <div className="relative h-full w-full">
           <div
+            ref={thumbRef}
             className="absolute left-0 w-full h-14 rounded-full bg-gradient-to-b from-primary via-violet-500 to-cyan-400 shadow-[0_0_12px_rgba(99,102,241,0.55)] transition-[top,transform] duration-150 ease-out"
             style={{
-              top: `${(progress * 100).toFixed(2)}%`,
-              transform: `translateY(-${(progress * 100).toFixed(2)}%)`,
+              top: '0%',
+              transform: 'translateY(0%)',
             }}
           />
         </div>
@@ -263,10 +444,10 @@ export const SeamlessScrollEffects: React.FC = () => {
       <button
         type="button"
         onClick={handleToggleScroll}
-        aria-label={shouldScrollUp ? 'Scroll to top' : 'Scroll to bottom'}
-        title={shouldScrollUp ? 'Jump to top' : 'Jump to bottom'}
+        aria-label={buttonState.up ? 'Scroll to top' : 'Scroll to bottom'}
+        title={buttonState.up ? 'Jump to top' : 'Jump to bottom'}
         className={`fixed bottom-6 right-6 z-40 h-11 w-11 rounded-2xl bg-gradient-to-tr from-primary to-violet-600 text-white shadow-lg shadow-indigo-500/30 flex items-center justify-center transition-all duration-300 cursor-pointer hover:scale-110 hover:shadow-indigo-500/50 ${
-          showButton
+          buttonState.show
             ? 'opacity-100 translate-y-0 scale-100'
             : 'opacity-0 translate-y-3 scale-90 pointer-events-none'
         }`}
@@ -281,7 +462,7 @@ export const SeamlessScrollEffects: React.FC = () => {
           strokeLinecap="round"
           strokeLinejoin="round"
           className={`transition-transform duration-300 ease-out ${
-            shouldScrollUp ? 'rotate-180' : 'rotate-0'
+            buttonState.up ? 'rotate-180' : 'rotate-0'
           }`}
         >
           <path d="m6 9 6 6 6-6" />

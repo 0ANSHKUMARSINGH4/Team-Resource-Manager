@@ -5,22 +5,22 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
   }
 
   body {
     @apply bg-[#F8F9FD] dark:bg-slate-900 font-sans antialiased;
+  }
+
+  html,
+  body,
+  .no-scrollbar {
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
 
-  * {
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  *::-webkit-scrollbar {
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .no-scrollbar::-webkit-scrollbar {
     width: 0;
     height: 0;
     display: none;
@@ -57,18 +57,6 @@
   }
   50% {
     transform: translate3d(0, -10px, 0);
-  }
-}
-
-@keyframes gradientFlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
   }
 }
 
@@ -123,11 +111,6 @@
 
   .animate-float-slow {
     animation: floatBob 6s ease-in-out infinite;
-  }
-
-  .animate-gradient-flow {
-    background-size: 200% 200%;
-    animation: gradientFlow 6s ease infinite;
   }
 
   .animate-marquee {
@@ -189,7 +172,6 @@
   .animate-aurora,
   .animate-aurora-reverse,
   .animate-float-slow,
-  .animate-gradient-flow,
   .animate-marquee,
   .animate-panel-enter,
   .animate-ripple {

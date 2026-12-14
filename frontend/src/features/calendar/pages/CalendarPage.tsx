@@ -4,7 +4,8 @@ import { Card } from '@/components/ui/Card'
 import { useProjects } from '@/features/projects/hooks'
 
 export const CalendarPage: React.FC = () => {
-  const { data: projects = [] } = useProjects()
+  const { data: rawProjects } = useProjects()
+  const projects = Array.isArray(rawProjects) ? rawProjects : []
   // Default to today's actual date
   const [currentDate, setCurrentDate] = useState(() => new Date())
 

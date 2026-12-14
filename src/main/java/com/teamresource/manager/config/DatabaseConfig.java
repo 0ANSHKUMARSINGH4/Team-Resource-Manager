@@ -12,11 +12,19 @@ import org.springframework.context.annotation.Primary;
 import javax.sql.DataSource;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
+
+    private static final int DEFAULT_MAX_POOL_SIZE = 6;
+    private static final int DEFAULT_MIN_IDLE = 1;
+    private static final long DEFAULT_IDLE_TIMEOUT_MS = 300_000L;
+    private static final long DEFAULT_MAX_LIFETIME_MS = 1_800_000L;
+    private static final long DEFAULT_CONNECTION_TIMEOUT_MS = 20_000L;
 
     @Value("${DATABASE_URL:}")
     private String databaseUrl;
@@ -33,20 +41,20 @@ public class DatabaseConfig {
     @Value("${spring.datasource.driver-class-name:}")
     private String driverClassName;
 
-    @Value("${spring.datasource.hikari.maximum-pool-size:3}")
-    private int hikariMaxPoolSize = 3;
+    @Value("${spring.datasource.hikari.maximum-pool-size:6}")
+    private int hikariMaxPoolSize = DEFAULT_MAX_POOL_SIZE;
 
     @Value("${spring.datasource.hikari.minimum-idle:1}")
-    private int hikariMinIdle = 1;
+    private int hikariMinIdle = DEFAULT_MIN_IDLE;
 
-    @Value("${spring.datasource.hikari.idle-timeout:30000}")
-    private long hikariIdleTimeout = 30000;
+    @Value("${spring.datasource.hikari.idle-timeout:300000}")
+    private long hikariIdleTimeout = DEFAULT_IDLE_TIMEOUT_MS;
 
-    @Value("${spring.datasource.hikari.max-lifetime:60000}")
-    private long hikariMaxLifetime = 60000;
+    @Value("${spring.datasource.hikari.max-lifetime:1800000}")
+    private long hikariMaxLifetime = DEFAULT_MAX_LIFETIME_MS;
 
     @Value("${spring.datasource.hikari.connection-timeout:20000}")
-    private long hikariConnectionTimeout = 20000;
+    private long hikariConnectionTimeout = DEFAULT_CONNECTION_TIMEOUT_MS;
 
     @Bean
     @Primary
@@ -85,12 +93,14 @@ public class DatabaseConfig {
 
             String username = defaultUser;
             String password = defaultPass;
-            String userInfo = dbUri.getUserInfo();
+            String rawUserInfo = dbUri.getRawUserInfo();
 
-            if (userInfo != null && userInfo.contains(":")) {
-                String[] credentials = userInfo.split(":", 2);
-                username = credentials[0];
-                password = credentials[1];
+            if (rawUserInfo != null && !rawUserInfo.isEmpty()) {
+                String[] credentials = rawUserInfo.split(":", 2);
+                username = decodeUriComponent(credentials[0]);
+                if (credentials.length > 1) {
+                    password = decodeUriComponent(credentials[1]);
+                }
             }
 
             String host = dbUri.getHost();
@@ -119,16 +129,13 @@ public class DatabaseConfig {
             config.setUsername(username);
             config.setPassword(password);
             config.setDriverClassName("org.postgresql.Driver");
-            config.setMaximumPoolSize(3);
-            config.setMinimumIdle(1);
-            config.setIdleTimeout(30000);
-            config.setMaxLifetime(60000);
-            config.setConnectionTimeout(20000);
+            applyDefaultPoolSettings(config);
 
             return config;
         } catch (URISyntaxException e) {
-            log.error("Failed to parse PostgreSQL DATABASE_URL URI: {}", rawUrl, e);
-            throw new IllegalArgumentException("Invalid DATABASE_URL URI: " + rawUrl, e);
+            String safeUrl = redactCredentials(rawUrl);
+            log.error("Failed to parse PostgreSQL DATABASE_URL URI: {} (reason: {})", safeUrl, e.getReason());
+            throw new IllegalArgumentException("Invalid DATABASE_URL URI: " + safeUrl + " (" + e.getReason() + ")");
         }
     }
 
@@ -142,11 +149,7 @@ public class DatabaseConfig {
             config.setPassword(defaultPass);
         }
         config.setDriverClassName("org.postgresql.Driver");
-        config.setMaximumPoolSize(3);
-        config.setMinimumIdle(1);
-        config.setIdleTimeout(30000);
-        config.setMaxLifetime(60000);
-        config.setConnectionTimeout(20000);
+        applyDefaultPoolSettings(config);
         return config;
     }
 
@@ -162,5 +165,24 @@ public class DatabaseConfig {
         config.setDriverClassName((driverClass != null && !driverClass.isBlank()) ? driverClass : "org.h2.Driver");
 
         return config;
+    }
+
+    private static void applyDefaultPoolSettings(HikariConfig config) {
+        config.setMaximumPoolSize(DEFAULT_MAX_POOL_SIZE);
+        config.setMinimumIdle(DEFAULT_MIN_IDLE);
+        config.setIdleTimeout(DEFAULT_IDLE_TIMEOUT_MS);
+        config.setMaxLifetime(DEFAULT_MAX_LIFETIME_MS);
+        config.setConnectionTimeout(DEFAULT_CONNECTION_TIMEOUT_MS);
+    }
+
+    private static String decodeUriComponent(String value) {
+        return URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8);
+    }
+
+    static String redactCredentials(String rawUrl) {
+        if (rawUrl == null) {
+            return "";
+        }
+        return rawUrl.replaceAll("://[^/@]*@", "://***:***@");
     }
 }

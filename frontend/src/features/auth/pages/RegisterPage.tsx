@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -29,9 +29,28 @@ export const RegisterPage: React.FC = () => {
   const navigate = useNavigate()
   const { login } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
+  const [isWakingServer, setIsWakingServer] = useState(false)
+  const submitControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    void wakeBackend()
+    const controller = new AbortController()
+    let active = true
+
+    const wakeHintTimer = window.setTimeout(() => {
+      if (active) setIsWakingServer(true)
+    }, 2000)
+
+    void wakeBackend(controller.signal).finally(() => {
+      window.clearTimeout(wakeHintTimer)
+      if (active) setIsWakingServer(false)
+    })
+
+    return () => {
+      active = false
+      window.clearTimeout(wakeHintTimer)
+      controller.abort()
+      submitControllerRef.current?.abort()
+    }
   }, [])
 
   const {
@@ -49,18 +68,28 @@ export const RegisterPage: React.FC = () => {
   })
 
   const onSubmit = async (data: RegisterFormValues) => {
+    submitControllerRef.current?.abort()
+    const controller = new AbortController()
+    submitControllerRef.current = controller
     setIsLoading(true)
+
     try {
-      const response = await registerApi({
-        fullName: data.fullName,
-        email: data.email,
-        password: data.password,
-      })
+      const response = await registerApi(
+        {
+          fullName: data.fullName,
+          email: data.email,
+          password: data.password,
+        },
+        controller.signal
+      )
       login(response.token, response.user)
       toast.success('Account created successfully! Welcome to TRM.')
       navigate('/dashboard')
     } catch (err: unknown) {
-      const error = err as { code?: string; response?: { data?: { message?: string }; status?: number } }
+      const error = err as { code?: string; name?: string; response?: { data?: { message?: string }; status?: number } }
+      if (error.code === 'ERR_CANCELED' || error.name === 'CanceledError' || controller.signal.aborted) {
+        return
+      }
       const status = error.response?.status
       const isServerUnavailable =
         !status || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED'
@@ -74,7 +103,9 @@ export const RegisterPage: React.FC = () => {
         toast.error(msg)
       }
     } finally {
-      setIsLoading(false)
+      if (!controller.signal.aborted) {
+        setIsLoading(false)
+      }
     }
   }
 
@@ -103,6 +134,13 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <Card className="p-8 shadow-xl">
+          {isWakingServer && (
+            <div className="mb-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-3.5 py-2 text-xs text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
+              <span className="inline-block h-2 w-2 rounded-full bg-indigo-500 animate-pulse shrink-0" />
+              <span>Waking cloud server from sleep... Registration will respond faster once warm.</span>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <Input

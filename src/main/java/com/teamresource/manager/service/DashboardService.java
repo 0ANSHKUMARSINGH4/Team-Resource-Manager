@@ -28,7 +28,7 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public long getActiveProjectCount() {
-        return projectRepository.findByStatus("IN_PROGRESS").size() + projectRepository.findByStatus("TODO").size();
+        return projectRepository.countByStatusIn(List.of("IN_PROGRESS", "TODO"));
     }
 
     @Transactional(readOnly = true)

@@ -37,7 +37,11 @@ import { getApiErrorMessage } from '@/lib/axios'
 
 export const FinancePage: React.FC = () => {
   const { token } = useAuthStore()
-  const { data: transactions = [], isLoading: isTxLoading } = useTransactions()
+  const { data: rawTransactions, isLoading: isTxLoading } = useTransactions()
+  const transactions = useMemo(
+    () => (Array.isArray(rawTransactions) ? rawTransactions : []),
+    [rawTransactions]
+  )
   const { data: summary } = useFinanceSummary()
   const createMutation = useCreateTransaction()
   const deleteMutation = useDeleteTransaction()
@@ -81,7 +85,7 @@ export const FinancePage: React.FC = () => {
 
   // Map monthly cash flow for chart
   const chartData: CashFlowItem[] = useMemo(() => {
-    if (!summary?.monthlyCashFlow) return []
+    if (!Array.isArray(summary?.monthlyCashFlow)) return []
     return summary.monthlyCashFlow.map((item) => ({
       name: item.month,
       income: Number(item.income),

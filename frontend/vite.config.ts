@@ -10,4 +10,16 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'charts-vendor': ['recharts'],
+          'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable'],
+          'query-vendor': ['@tanstack/react-query'],
+        },
+      },
+    },
+  },
 })

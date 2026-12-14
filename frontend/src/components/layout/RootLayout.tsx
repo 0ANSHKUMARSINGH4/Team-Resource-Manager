@@ -6,7 +6,7 @@ import { Header } from './Header'
 import { MobileMenu } from './MobileMenu'
 import { Breadcrumbs, CommandPalette } from '@/components/ui'
 import { wakeBackend } from '@/features/auth/api'
-import { useAuthStore } from '@/features/auth/store'
+import { isBackendRecentlyAwake, useAuthStore } from '@/features/auth/store'
 import { isDemoSessionToken } from '@/lib/axios'
 
 export const RootLayout: React.FC = () => {
@@ -15,8 +15,9 @@ export const RootLayout: React.FC = () => {
   const [isWakingBackend, setIsWakingBackend] = useState(false)
 
   useEffect(() => {
-    if (!token || isDemoSessionToken(token)) return
+    if (!token || isDemoSessionToken(token) || isBackendRecentlyAwake()) return
 
+    const controller = new AbortController()
     let active = true
     let neededWake = false
     const timer = window.setTimeout(() => {
@@ -26,7 +27,7 @@ export const RootLayout: React.FC = () => {
       }
     }, 3500)
 
-    void wakeBackend().then((awake) => {
+    void wakeBackend(controller.signal).then((awake) => {
       window.clearTimeout(timer)
       if (!active) return
       setIsWakingBackend(false)
@@ -38,6 +39,7 @@ export const RootLayout: React.FC = () => {
     return () => {
       active = false
       window.clearTimeout(timer)
+      controller.abort()
     }
   }, [token, queryClient])
 
@@ -50,7 +52,7 @@ export const RootLayout: React.FC = () => {
       <MobileMenu />
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto relative flex flex-col">
+      <main className="flex-1 overflow-y-auto no-scrollbar relative flex flex-col">
         <Header />
         <Breadcrumbs />
 

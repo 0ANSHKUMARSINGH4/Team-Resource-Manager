@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   LayoutDashboard,
   Users,
@@ -127,10 +127,22 @@ export const AppDrawerShowcase: React.FC = () => {
   const [pinnedIds, setPinnedIds] = useState<string[]>(['dashboard', 'talent', 'kanban', 'finance'])
   const [activeCategory, setActiveCategory] = useState<string>('All')
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current)
+      }
+    }
+  }, [])
 
   const showToast = (msg: string) => {
     setToastMessage(msg)
-    setTimeout(() => setToastMessage(null), 2500)
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current)
+    }
+    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 2500)
   }
 
   const togglePin = (id: string) => {

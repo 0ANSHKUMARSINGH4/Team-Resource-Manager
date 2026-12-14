@@ -2,13 +2,8 @@ import api from '@/lib/axios'
 import type { Project, ProjectRequest } from './types'
 
 export async function getProjects(): Promise<Project[]> {
-  try {
-    const response = await api.get<Project[]>('/projects')
-    return response.data
-  } catch (error) {
-    console.warn('Projects endpoint fallback:', error)
-    return []
-  }
+  const response = await api.get<Project[]>('/projects')
+  return response.data
 }
 
 export async function createProject(data: ProjectRequest): Promise<Project> {

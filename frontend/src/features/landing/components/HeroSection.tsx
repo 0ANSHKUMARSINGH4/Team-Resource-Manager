@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -27,11 +27,23 @@ export const HeroSection: React.FC = () => {
   const [talentSearch, setTalentSearch] = useState('')
   const [commandQuery, setCommandQuery] = useState('')
   const [kanbanStage, setKanbanStage] = useState<'todo' | 'in_progress' | 'done'>('in_progress')
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleCopyCredentials = () => {
     navigator.clipboard.writeText('admin@trm.com / admin123')
     setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current)
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
   }
 
   const advanceKanban = () => {
@@ -82,7 +94,7 @@ export const HeroSection: React.FC = () => {
           {/* Main Headline */}
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-gray-950 dark:text-white tracking-tight leading-[1.08] max-w-5xl mx-auto animate-panel-enter">
             The Intelligent CRM for{' '}
-            <span className="bg-gradient-to-r from-primary via-violet-500 to-cyan-500 animate-gradient-flow bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary via-violet-500 to-cyan-500 bg-clip-text text-transparent">
               High-Velocity
             </span>{' '}
             Resource Teams.
@@ -171,7 +183,7 @@ export const HeroSection: React.FC = () => {
         {/* Interactive Sandbox Console (4 Live Modes) */}
         <div className="mt-12 relative mx-auto max-w-6xl">
           <TiltSpotlightCard maxTilt={2} className="rounded-3xl">
-            <div className="relative rounded-3xl p-2 sm:p-4 bg-gradient-to-b from-white/95 via-white/70 to-white/30 dark:from-slate-800/95 dark:via-slate-800/70 dark:to-slate-800/30 border border-gray-200/90 dark:border-slate-700 shadow-2xl backdrop-blur-xl">
+            <div className="relative rounded-3xl p-2 sm:p-4 bg-white/95 dark:bg-slate-800/95 border border-gray-200/90 dark:border-slate-700 shadow-2xl">
             {/* Top Mock Window Header with View Switcher Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-gray-100 dark:border-slate-700/60 px-3">
               <div className="flex items-center gap-2">

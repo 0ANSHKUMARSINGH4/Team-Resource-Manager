@@ -151,6 +151,7 @@ export const Header: React.FC = () => {
 
   // Click outside listener for dropdowns
   useEffect(() => {
+    if (!isDropdownOpen && !isQuickBarFocused) return
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false)
@@ -161,12 +162,12 @@ export const Header: React.FC = () => {
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  }, [isDropdownOpen, isQuickBarFocused])
 
   // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         quickInputRef.current?.focus()
         setIsQuickBarFocused(true)
@@ -182,10 +183,14 @@ export const Header: React.FC = () => {
       quickInputRef.current?.blur()
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setQuickSelectedIndex(prev => (prev + 1) % Math.max(filteredQuickActions.length, 1))
+      if (filteredQuickActions.length === 0) return
+      setQuickSelectedIndex((prev) => (prev + 1) % filteredQuickActions.length)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setQuickSelectedIndex(prev => (prev - 1 + filteredQuickActions.length) % Math.max(filteredQuickActions.length, 1))
+      if (filteredQuickActions.length === 0) return
+      setQuickSelectedIndex(
+        (prev) => (prev - 1 + filteredQuickActions.length) % filteredQuickActions.length
+      )
     } else if (e.key === 'Enter' && filteredQuickActions.length > 0) {
       e.preventDefault()
       const selected = filteredQuickActions[quickSelectedIndex] || filteredQuickActions[0]

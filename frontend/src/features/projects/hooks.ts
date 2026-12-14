@@ -7,6 +7,8 @@ import {
   deleteProject,
 } from './api'
 import type { Project, ProjectRequest, ProjectStatus } from './types'
+import { useAuthStore } from '@/features/auth/store'
+import { isDemoSessionToken } from '@/lib/axios'
 
 const initialProjects: Project[] = [
   {
@@ -57,12 +59,14 @@ const initialProjects: Project[] = [
 ]
 
 export function useProjects() {
+  const token = useAuthStore((s) => s.token)
   return useQuery<Project[]>({
     queryKey: ['projects'],
     queryFn: async () => {
       const data = await getProjects()
-      return data && data.length > 0 ? data : initialProjects
+      return Array.isArray(data) && data.length > 0 ? data : initialProjects
     },
+    enabled: Boolean(token) && !isDemoSessionToken(token),
     placeholderData: initialProjects,
   })
 }

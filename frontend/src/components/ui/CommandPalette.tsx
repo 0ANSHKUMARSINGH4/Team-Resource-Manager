@@ -214,9 +214,11 @@ export const CommandPalette: React.FC = () => {
         close()
       } else if (e.key === 'ArrowDown') {
         e.preventDefault()
+        if (filtered.length === 0) return
         setActiveIndex((i) => Math.min(i + 1, filtered.length - 1))
       } else if (e.key === 'ArrowUp') {
         e.preventDefault()
+        if (filtered.length === 0) return
         setActiveIndex((i) => Math.max(i - 1, 0))
       } else if (e.key === 'Enter' && filtered[activeIndex]) {
         e.preventDefault()
@@ -361,7 +363,7 @@ export const CommandPalette: React.FC = () => {
           </div>
           <div className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-500">
             <Command size={11} />
-            <span className="font-bold">K</span>
+            <span className="font-bold">/</span>
           </div>
         </div>
       </div>

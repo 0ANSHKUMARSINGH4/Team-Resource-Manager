@@ -4,7 +4,9 @@ import com.zaxxer.hikari.HikariConfig;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DatabaseConfigTest {
 
@@ -18,6 +20,28 @@ class DatabaseConfigTest {
         assertEquals("myuser", config.getUsername());
         assertEquals("mypassword", config.getPassword());
         assertEquals("org.postgresql.Driver", config.getDriverClassName());
+        assertEquals(6, config.getMaximumPoolSize());
+        assertEquals(1800000L, config.getMaxLifetime());
+    }
+
+    @Test
+    void testRenderPostgresUrlDecodesEncodedCredentialsAndPreservesPlus() {
+        String renderUrl = "postgresql://user%40org:p%40ss%3Aword+1@db.example.com:5432/crm_db";
+        HikariConfig config = DatabaseConfig.parsePostgresUrl(renderUrl, "defaultUser", "defaultPass");
+
+        assertEquals("user@org", config.getUsername());
+        assertEquals("p@ss:word+1", config.getPassword());
+    }
+
+    @Test
+    void testRenderPostgresUrlRedactsCredentialsOnError() {
+        String badUrl = "postgres://myuser:superSecretPass@bad host:5432/crm_db";
+        IllegalArgumentException ex = assertThrows(
+                IllegalArgumentException.class,
+                () -> DatabaseConfig.parsePostgresUrl(badUrl, "defaultUser", "defaultPass")
+        );
+        assertFalse(ex.getMessage().contains("superSecretPass"));
+        assertFalse(ex.getMessage().contains("myuser"));
     }
 
     @Test
