@@ -38,6 +38,7 @@ public class Project extends BaseEntity {
 
     private LocalDate deadline;
 
+    @Column(precision = 12, scale = 2)
     private BigDecimal budget;
 
     @Column(name = "created_by")
