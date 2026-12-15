@@ -11,7 +11,7 @@ import { isDemoSessionToken } from '@/lib/axios'
 
 export const RootLayout: React.FC = () => {
   const queryClient = useQueryClient()
-  const { token } = useAuthStore()
+  const token = useAuthStore((s) => s.token)
   const [isWakingBackend, setIsWakingBackend] = useState(false)
 
   useEffect(() => {

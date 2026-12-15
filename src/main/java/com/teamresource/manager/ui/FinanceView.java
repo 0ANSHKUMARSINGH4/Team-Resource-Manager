@@ -1,6 +1,7 @@
 package com.teamresource.manager.ui;
 
 import com.teamresource.manager.entity.Transaction;
+import com.teamresource.manager.finance.dto.FinanceSummaryResponse;
 import com.teamresource.manager.service.FinanceService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -68,10 +69,11 @@ public class FinanceView extends VerticalLayout {
     private void refresh() {
         kpiLayout.removeAll();
 
-        BigDecimal income = financeService.getTotalIncome();
-        BigDecimal expense = financeService.getTotalExpenses();
-        BigDecimal net = financeService.getNetIncome();
-        double margin = financeService.getProfitMargin();
+        FinanceSummaryResponse summary = financeService.getFinanceSummary();
+        BigDecimal income = summary.getTotalIncome();
+        BigDecimal expense = summary.getTotalExpenses();
+        BigDecimal net = summary.getNetIncome();
+        double margin = summary.getProfitMargin();
 
         kpiLayout.add(
                 createKpiCard("Total Income", currencyFormat.format(income), VaadinIcon.ARROW_UP, "#10B981"),

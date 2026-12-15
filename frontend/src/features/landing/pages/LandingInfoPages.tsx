@@ -16,7 +16,6 @@ import {
   InteractiveAuroraField,
   RevealOnScroll,
   SeamlessScrollEffects,
-  TiltSpotlightCard,
 } from '../components/MotionPrimitives'
 
 export type AllowedLandingDoc = 'terms' | 'privacy' | 'overview'
@@ -82,7 +81,7 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 border border-gray-200 dark:border-slate-700 text-xs font-bold text-primary dark:text-indigo-400 hover:border-primary/60 hover:-translate-x-0.5 transition-all shadow-xs mb-8 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/95 dark:bg-slate-800/95 border border-gray-200 dark:border-slate-700 text-xs font-bold text-primary dark:text-indigo-400 hover:border-primary/60 hover:-translate-x-0.5 transition-all shadow-sm mb-8 cursor-pointer"
             >
               <ArrowLeft size={15} />
               <span>Back</span>
@@ -90,8 +89,7 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
           </RevealOnScroll>
 
           <RevealOnScroll delayMs={80}>
-            <TiltSpotlightCard maxTilt={1.5} className="rounded-3xl">
-              <article className="rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-gray-200/80 dark:border-slate-800 shadow-2xl p-6 sm:p-10 md:p-12 space-y-6 animate-panel-enter">
+            <article className="rounded-3xl bg-white/95 dark:bg-slate-900/95 border border-gray-200/80 dark:border-slate-800 shadow-2xl p-6 sm:p-10 md:p-12 space-y-6 animate-panel-enter">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 text-xs font-extrabold uppercase tracking-wider text-primary dark:text-indigo-400">
                   {icon}
                   <span>{badge}</span>
@@ -130,7 +128,6 @@ const InfoPageShell: React.FC<InfoPageShellProps> = ({
                   <span>Team Resource Manager (TRM) • Personal Project Showcase</span>
                 </div>
               </article>
-            </TiltSpotlightCard>
           </RevealOnScroll>
         </div>
       </InteractiveAuroraField>

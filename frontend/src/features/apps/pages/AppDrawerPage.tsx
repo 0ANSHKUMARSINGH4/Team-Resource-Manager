@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Search,
@@ -14,8 +14,14 @@ import {
   Download,
   UploadCloud
 } from 'lucide-react'
-import { useAppDrawerStore, ALL_FEATURES, AppFeature } from '@/stores/appDrawerStore'
-import { AppDrawerLogo } from '@/components/ui'
+import { useAppDrawerStore } from '@/stores/appDrawerStore'
+import {
+  ALL_FEATURES,
+  FEATURES_BY_ID,
+  FEATURE_CATEGORIES,
+  type AppFeature,
+} from '@/data/featuresCatalog'
+import { AppDrawerLogo } from '@/components/ui/AppDrawerLogo'
 
 interface DragPayload {
   id: string
@@ -69,24 +75,46 @@ export const AppDrawerPage: React.FC = () => {
     }
   }, [toastMessage, clearToast])
 
-  const categories = ['All', 'Core CRM', 'Operations', 'Finance', 'Productivity']
-
   // Pinned items in user order
-  const pinnedFeatures = pinnedIds
-    .map((id) => ALL_FEATURES.find((f) => f.id === id))
-    .filter((f): f is AppFeature => Boolean(f))
+  const pinnedSet = useMemo(() => new Set(pinnedIds), [pinnedIds])
+
+  const pinnedFeatures = useMemo(
+    () =>
+      pinnedIds
+        .map((id) => FEATURES_BY_ID.get(id))
+        .filter((f): f is AppFeature => Boolean(f)),
+    [pinnedIds]
+  )
 
   // Unpinned features filtered by category & search
-  const unpinnedFeatures = ALL_FEATURES.filter((feature) => {
-    const isUnpinned = !pinnedIds.includes(feature.id)
-    const matchesCategory =
-      selectedCategory === 'All' || feature.category === selectedCategory
-    const matchesSearch =
-      feature.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      feature.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      feature.category.toLowerCase().includes(searchQuery.toLowerCase())
-    return isUnpinned && matchesCategory && matchesSearch
-  })
+  const unpinnedFeatures = useMemo(() => {
+    const q = searchQuery.toLowerCase()
+    return ALL_FEATURES.filter((feature) => {
+      const isUnpinned = !pinnedSet.has(feature.id)
+      const matchesCategory =
+        selectedCategory === 'All' || feature.category === selectedCategory
+      const matchesSearch =
+        !q ||
+        feature.name.toLowerCase().includes(q) ||
+        feature.description.toLowerCase().includes(q) ||
+        feature.category.toLowerCase().includes(q)
+      return isUnpinned && matchesCategory && matchesSearch
+    })
+  }, [pinnedSet, selectedCategory, searchQuery])
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: 0 }
+    for (const cat of FEATURE_CATEGORIES) {
+      counts[cat] = 0
+    }
+    for (const feature of ALL_FEATURES) {
+      if (!pinnedSet.has(feature.id)) {
+        counts.All += 1
+        counts[feature.category] = (counts[feature.category] || 0) + 1
+      }
+    }
+    return counts
+  }, [pinnedSet])
 
   // ================= DRAG & DROP HANDLERS =================
 
@@ -242,7 +270,7 @@ export const AppDrawerPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-8 animate-panel-enter">
       {/* Top Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl border border-gray-200 dark:border-slate-700 shadow-sm transition-colors">
         <div className="flex items-start gap-4">
@@ -377,7 +405,7 @@ export const AppDrawerPage: React.FC = () => {
                         {index + 1}
                       </span>
                       <div
-                        className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${app.gradient} flex items-center justify-center text-white shadow-xs shrink-0`}
+                        className={`w-9 h-9 rounded-xl bg-gradient-to-tr ${app.gradient} flex items-center justify-center text-white shadow-sm shrink-0`}
                       >
                         <Icon size={16} />
                       </div>
@@ -426,7 +454,7 @@ export const AppDrawerPage: React.FC = () => {
                         onClick={() => unpinFeature(app.id)}
                         draggable={false}
                         title="Move to App Drawer Storage"
-                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-700/80 hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-gray-200 dark:border-slate-600 shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
+                        className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-white dark:bg-slate-700/80 hover:bg-rose-50 dark:hover:bg-rose-950/60 border border-gray-200 dark:border-slate-600 shadow-sm transition-colors cursor-pointer flex items-center gap-1"
                       >
                         <span className="hidden sm:inline">Move</span>
                         <ArrowRight size={13} />
@@ -512,13 +540,8 @@ export const AppDrawerPage: React.FC = () => {
 
             {/* Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5">
-              {categories.map((cat) => {
-                const count =
-                  cat === 'All'
-                    ? ALL_FEATURES.filter((f) => !pinnedIds.includes(f.id)).length
-                    : ALL_FEATURES.filter(
-                        (f) => !pinnedIds.includes(f.id) && f.category === cat
-                      ).length
+              {FEATURE_CATEGORIES.map((cat) => {
+                const count = categoryCounts[cat] ?? 0
                 const isSelected = selectedCategory === cat
                 return (
                   <button
@@ -526,7 +549,7 @@ export const AppDrawerPage: React.FC = () => {
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-primary text-white shadow-xs'
+                        ? 'bg-primary text-white shadow-sm'
                         : 'bg-gray-100 dark:bg-slate-700/80 text-gray-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -564,7 +587,7 @@ export const AppDrawerPage: React.FC = () => {
                       className={`group flex flex-col justify-between p-4 rounded-2xl bg-gray-50/60 dark:bg-slate-800/80 border transition-all cursor-grab active:cursor-grabbing select-none ${
                         isThisBeingDragged
                           ? 'opacity-40 border-dashed border-primary scale-95'
-                          : 'border-gray-200/80 dark:border-slate-700/80 hover:border-primary/50 shadow-xs hover:shadow-md'
+                          : 'border-gray-200/80 dark:border-slate-700/80 hover:border-primary/50 shadow-sm hover:shadow-md'
                       }`}
                     >
                       <div>
@@ -582,7 +605,7 @@ export const AppDrawerPage: React.FC = () => {
                                   {app.name}
                                 </h3>
                                 {app.badge && (
-                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300">
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-gray-200 dark:bg-slate-700 text-gray-600 dark:text-slate-300">
                                     {app.badge}
                                   </span>
                                 )}
@@ -634,7 +657,7 @@ export const AppDrawerPage: React.FC = () => {
 
       {/* Floating Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-8 right-8 z-50 px-5 py-3 rounded-2xl bg-gray-950 text-white dark:bg-white dark:text-gray-950 text-xs font-bold shadow-2xl border border-white/10 dark:border-slate-800 flex items-center gap-2.5 animate-in slide-in-from-bottom-4 fade-in">
+        <div className="fixed bottom-8 right-8 z-50 px-5 py-3 rounded-2xl bg-gray-950 text-white dark:bg-white dark:text-gray-950 text-xs font-bold shadow-2xl border border-white/10 dark:border-slate-800 flex items-center gap-2.5 animate-panel-enter">
           <Sparkles size={16} className="text-amber-400" />
           <span>{toastMessage}</span>
         </div>

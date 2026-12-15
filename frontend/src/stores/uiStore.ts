@@ -3,17 +3,24 @@ import { create } from 'zustand'
 interface UIState {
   isSidebarOpen: boolean
   isMobileMenuOpen: boolean
+  isCommandPaletteOpen: boolean
   toggleSidebar: () => void
-  setSidebarOpen: (open: boolean) => void
   toggleMobileMenu: () => void
   setMobileMenuOpen: (open: boolean) => void
+  openCommandPalette: () => void
+  closeCommandPalette: () => void
+  toggleCommandPalette: () => void
 }
 
 export const useUIStore = create<UIState>((set) => ({
   isSidebarOpen: true,
   isMobileMenuOpen: false,
+  isCommandPaletteOpen: false,
   toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
-  setSidebarOpen: (open: boolean) => set({ isSidebarOpen: open }),
   toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
   setMobileMenuOpen: (open: boolean) => set({ isMobileMenuOpen: open }),
+  openCommandPalette: () => set({ isCommandPaletteOpen: true }),
+  closeCommandPalette: () => set({ isCommandPaletteOpen: false }),
+  toggleCommandPalette: () =>
+    set((state) => ({ isCommandPaletteOpen: !state.isCommandPaletteOpen })),
 }))

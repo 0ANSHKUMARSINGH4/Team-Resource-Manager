@@ -1,69 +1,70 @@
 import React from 'react'
 import { Check, Sparkles } from 'lucide-react'
 
+const COMPARISON_ITEMS = [
+  {
+    feature: 'Full Employee & Talent Intelligence',
+    trm: true,
+    salesforce: 'Requires custom objects + plugins',
+    hubspot: 'Not supported (Sales-only)',
+  },
+  {
+    feature: 'Smartphone-Style App Drawer & Dock',
+    trm: 'Native Drag & Drop',
+    salesforce: 'Rigid tabs only',
+    hubspot: 'Fixed nav bar only',
+  },
+  {
+    feature: 'Global Command Palette (⌘K / Ctrl+K)',
+    trm: 'Sub-8ms Fuzzy Engine',
+    salesforce: 'No / Heavy global search',
+    hubspot: 'Limited search shortcut',
+  },
+  {
+    feature: '360° Slide-Over Record Drawer & Audit',
+    trm: true,
+    salesforce: 'Heavy page reload required',
+    hubspot: 'Standard side panel only',
+  },
+  {
+    feature: 'Built-in Kanban Delivery & Sprints',
+    trm: true,
+    salesforce: 'Expensive third-party app',
+    hubspot: 'Deals pipeline only',
+  },
+  {
+    feature: 'Real-time Cashflow & Financial Ledger',
+    trm: true,
+    salesforce: 'Add-on module ($$$)',
+    hubspot: 'Basic quote sync only',
+  },
+  {
+    feature: 'Zero-Bloat Setup Time',
+    trm: 'Under 2 minutes',
+    salesforce: '3–6 months consultant setup',
+    hubspot: '2–4 weeks onboarding',
+  },
+  {
+    feature: 'Modern React 19 + TypeScript UX',
+    trm: true,
+    salesforce: 'Legacy Aura/LWC interface',
+    hubspot: 'Proprietary UI builder',
+  },
+  {
+    feature: 'System-wide High-Contrast Dark Mode',
+    trm: true,
+    salesforce: 'Limited / Third-party',
+    hubspot: 'Partial support',
+  },
+  {
+    feature: 'Transparent Pricing & Open Architecture',
+    trm: true,
+    salesforce: 'Complex enterprise contracts',
+    hubspot: 'Price jumps on contact growth',
+  },
+]
+
 export const CrmComparisonTable: React.FC = () => {
-  const comparisonItems = [
-    {
-      feature: 'Full Employee & Talent Intelligence',
-      trm: true,
-      salesforce: 'Requires custom objects + plugins',
-      hubspot: 'Not supported (Sales-only)',
-    },
-    {
-      feature: 'Smartphone-Style App Drawer & Dock',
-      trm: 'Native Drag & Drop',
-      salesforce: 'Rigid tabs only',
-      hubspot: 'Fixed nav bar only',
-    },
-    {
-      feature: 'Global Command Palette (⌘K / Ctrl+K)',
-      trm: 'Sub-8ms Fuzzy Engine',
-      salesforce: 'No / Heavy global search',
-      hubspot: 'Limited search shortcut',
-    },
-    {
-      feature: '360° Slide-Over Record Drawer & Audit',
-      trm: true,
-      salesforce: 'Heavy page reload required',
-      hubspot: 'Standard side panel only',
-    },
-    {
-      feature: 'Built-in Kanban Delivery & Sprints',
-      trm: true,
-      salesforce: 'Expensive third-party app',
-      hubspot: 'Deals pipeline only',
-    },
-    {
-      feature: 'Real-time Cashflow & Financial Ledger',
-      trm: true,
-      salesforce: 'Add-on module ($$$)',
-      hubspot: 'Basic quote sync only',
-    },
-    {
-      feature: 'Zero-Bloat Setup Time',
-      trm: 'Under 2 minutes',
-      salesforce: '3–6 months consultant setup',
-      hubspot: '2–4 weeks onboarding',
-    },
-    {
-      feature: 'Modern React 19 + TypeScript UX',
-      trm: true,
-      salesforce: 'Legacy Aura/LWC interface',
-      hubspot: 'Proprietary UI builder',
-    },
-    {
-      feature: 'System-wide High-Contrast Dark Mode',
-      trm: true,
-      salesforce: 'Limited / Third-party',
-      hubspot: 'Partial support',
-    },
-    {
-      feature: 'Transparent Pricing & Open Architecture',
-      trm: true,
-      salesforce: 'Complex enterprise contracts',
-      hubspot: 'Price jumps on contact growth',
-    },
-  ]
 
   return (
     <section id="comparison" className="py-24 bg-gray-50/70 dark:bg-slate-950/60 border-t border-gray-100 dark:border-slate-800 transition-colors">
@@ -104,7 +105,7 @@ export const CrmComparisonTable: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-slate-800 text-sm">
-              {comparisonItems.map((item, index) => (
+              {COMPARISON_ITEMS.map((item, index) => (
                 <tr
                   key={index}
                   className="hover:bg-gray-50/50 dark:hover:bg-slate-800/40 transition-colors"

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   Settings,
@@ -8,9 +8,10 @@ import {
   PinOff,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
-import { useAppDrawerStore, ALL_FEATURES } from '@/stores/appDrawerStore'
+import { useAppDrawerStore } from '@/stores/appDrawerStore'
+import { ALL_FEATURES, FEATURES_BY_ID, type AppFeature } from '@/data/featuresCatalog'
 import { useUIStore } from '@/stores/uiStore'
-import { AppDrawerLogo } from '@/components/ui'
+import { AppDrawerLogo } from '@/components/ui/AppDrawerLogo'
 
 const bottomNavItems = [
   { to: '/profile', label: 'Profile', icon: User },
@@ -18,13 +19,18 @@ const bottomNavItems = [
 ]
 
 export const Sidebar: React.FC = () => {
-  const { pinnedIds, unpinFeature } = useAppDrawerStore()
-  const { isSidebarOpen } = useUIStore()
+  const pinnedIds = useAppDrawerStore((s) => s.pinnedIds)
+  const unpinFeature = useAppDrawerStore((s) => s.unpinFeature)
+  const isSidebarOpen = useUIStore((s) => s.isSidebarOpen)
 
   // Find all pinned features in the user's customized order
-  const pinnedFeatures = pinnedIds
-    .map((id) => ALL_FEATURES.find((f) => f.id === id))
-    .filter((f): f is NonNullable<typeof f> => Boolean(f))
+  const pinnedFeatures = useMemo(
+    () =>
+      pinnedIds
+        .map((id) => FEATURES_BY_ID.get(id))
+        .filter((f): f is AppFeature => Boolean(f)),
+    [pinnedIds]
+  )
 
   const unpinnedCount = ALL_FEATURES.length - pinnedFeatures.length
 
@@ -50,7 +56,7 @@ export const Sidebar: React.FC = () => {
             TRM
           </div>
           {isSidebarOpen && (
-            <div className="animate-in fade-in duration-200 truncate">
+            <div className="truncate">
               <span className="text-base font-black text-gray-900 dark:text-white leading-tight block truncate">
                 Team Resource
               </span>
@@ -64,9 +70,9 @@ export const Sidebar: React.FC = () => {
 
       {/* Navigation Label */}
       {isSidebarOpen ? (
-        <div className="px-6 py-2 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-slate-400 animate-in fade-in duration-200">
+        <div className="px-6 py-2 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-slate-400">
           <span>Active Dock</span>
-          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300">
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-slate-700 text-gray-500 dark:text-slate-300">
             {pinnedFeatures.length} pinned
           </span>
         </div>
@@ -78,13 +84,13 @@ export const Sidebar: React.FC = () => {
       <nav className="flex-1 overflow-y-auto space-y-1.5 py-1 px-2">
         {pinnedFeatures.length === 0 ? (
           isSidebarOpen ? (
-            <div className="mx-2 my-4 p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-dashed border-amber-200 dark:border-amber-800/60 text-center animate-in fade-in">
+            <div className="mx-2 my-4 p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/30 border border-dashed border-amber-200 dark:border-amber-800/60 text-center">
               <p className="text-xs font-bold text-amber-900 dark:text-amber-200 mb-1">
                 Dock is Empty
               </p>
               <NavLink
                 to="/apps"
-                className="inline-block px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-indigo-700 transition-colors mt-2"
+                className="inline-block px-3 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shadow-sm hover:bg-indigo-700 transition-colors mt-2"
               >
                 Open Drawer
               </NavLink>
@@ -115,14 +121,14 @@ export const Sidebar: React.FC = () => {
                         ? 'px-4 py-2.5 space-x-3'
                         : 'justify-center p-2.5 mx-auto w-12 h-12',
                       isActive
-                        ? 'bg-indigo-50/80 dark:bg-slate-700/80 text-primary dark:text-indigo-400 font-bold shadow-2xs'
+                        ? 'bg-indigo-50/80 dark:bg-slate-700/80 text-primary dark:text-indigo-400 font-bold shadow-sm'
                         : 'text-gray-600 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-700/40 hover:text-gray-900 dark:hover:text-white'
                     )
                   }
                 >
                   <div
                     className={cn(
-                      'w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs shrink-0 bg-gradient-to-tr shadow-xs transition-transform group-hover:scale-105',
+                      'w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs shrink-0 bg-gradient-to-tr shadow-sm transition-transform group-hover:scale-105',
                       item.gradient
                     )}
                   >
@@ -158,7 +164,7 @@ export const Sidebar: React.FC = () => {
             title={!isSidebarOpen ? 'App Drawer' : undefined}
             className={({ isActive }) =>
               cn(
-                'w-full flex items-center transition-all cursor-pointer shadow-xs group rounded-2xl',
+                'w-full flex items-center transition-all cursor-pointer shadow-sm group rounded-2xl',
                 isSidebarOpen ? 'justify-between p-3' : 'justify-center p-2.5 mx-auto w-12 h-12',
                 isActive
                   ? 'bg-gradient-to-r from-indigo-100 to-violet-100 dark:from-slate-700 dark:to-slate-700 text-primary dark:text-indigo-300 border border-primary/30'
@@ -169,7 +175,7 @@ export const Sidebar: React.FC = () => {
             <div className="flex items-center gap-3">
               <AppDrawerLogo size="xs" />
               {isSidebarOpen && (
-                <div className="text-left animate-in fade-in duration-200">
+                <div className="text-left">
                   <div className="text-xs font-black tracking-tight text-gray-900 dark:text-white flex items-center gap-1">
                     <span>App Drawer</span>
                     <Sparkles size={11} className="text-amber-500" />
@@ -182,7 +188,7 @@ export const Sidebar: React.FC = () => {
             </div>
 
             {isSidebarOpen && (
-              <span className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-gray-400 group-hover:text-primary shadow-2xs transition-colors">
+              <span className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-gray-400 group-hover:text-primary shadow-sm transition-colors">
                 <SlidersHorizontal size={13} />
               </span>
             )}

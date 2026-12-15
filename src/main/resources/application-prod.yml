@@ -6,9 +6,6 @@ server:
       min-spare: 2
     max-connections: 50
     accept-count: 20
-  compression:
-    enabled: true
-    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
 
 spring:
   mvc:
@@ -59,6 +56,3 @@ app:
     expiration: 86400000
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000,https://team-resource-manager.vercel.app}
-
-vaadin:
-  launch-browser: false

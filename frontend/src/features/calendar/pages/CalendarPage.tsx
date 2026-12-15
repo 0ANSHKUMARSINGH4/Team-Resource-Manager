@@ -1,25 +1,42 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { useProjects } from '@/features/projects/hooks'
+import type { Project } from '@/features/projects/types'
+
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export const CalendarPage: React.FC = () => {
   const { data: rawProjects } = useProjects()
-  const projects = Array.isArray(rawProjects) ? rawProjects : []
-  // Default to today's actual date
   const [currentDate, setCurrentDate] = useState(() => new Date())
+
+  const projectsByDate = useMemo(() => {
+    const map = new Map<string, Project[]>()
+    if (!Array.isArray(rawProjects)) return map
+    for (const project of rawProjects) {
+      if (!project.deadline) continue
+      const existing = map.get(project.deadline)
+      if (existing) {
+        existing.push(project)
+      } else {
+        map.set(project.deadline, [project])
+      }
+    }
+    return map
+  }, [rawProjects])
 
   const today = new Date()
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
+  const monthPrefix = `${year}-${(month + 1).toString().padStart(2, '0')}-`
 
   const isCurrentMonth =
     today.getFullYear() === year && today.getMonth() === month
-
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ]
 
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const firstDayOfWeek = new Date(year, month, 1).getDay()
@@ -44,7 +61,7 @@ export const CalendarPage: React.FC = () => {
             <CalendarIcon size={20} />
           </div>
           <h2 className="text-xl md:text-2xl font-bold text-gray-800 dark:text-white">
-            {monthNames[month]} {year}
+            {MONTH_NAMES[month]} {year}
           </h2>
           <div className="flex items-center gap-1 border border-gray-200 dark:border-slate-700 rounded-lg p-0.5">
             <button
@@ -86,26 +103,24 @@ export const CalendarPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-7 gap-1 md:gap-4 text-center">
-        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+        {WEEK_DAYS.map((d) => (
           <div key={d} className="font-bold text-gray-400 text-xs md:text-sm mb-4">
             {d}
           </div>
         ))}
 
         {/* Empty cells before month start */}
-        {[...Array(firstDayOfWeek)].map((_, i) => (
+        {Array.from({ length: firstDayOfWeek }, (_, i) => (
           <div key={`empty-${i}`} className="h-20 md:h-28 rounded-xl opacity-20 p-1 md:p-2" />
         ))}
 
         {/* Month days */}
-        {[...Array(daysInMonth)].map((_, i) => {
+        {Array.from({ length: daysInMonth }, (_, i) => {
           const day = i + 1
-          const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day
-            .toString()
-            .padStart(2, '0')}`
+          const dateStr = `${monthPrefix}${day.toString().padStart(2, '0')}`
 
           const isToday = isCurrentMonth && day === today.getDate()
-          const matchingProjects = projects.filter((p) => p.deadline === dateStr)
+          const matchingProjects = projectsByDate.get(dateStr) ?? []
           const hasDeadline = matchingProjects.length > 0
 
           return (
@@ -123,7 +138,7 @@ export const CalendarPage: React.FC = () => {
                 <span
                   className={`text-xs md:text-sm font-bold flex items-center justify-center ${
                     isToday
-                      ? 'w-6 h-6 rounded-full bg-indigo-600 text-white shadow-xs'
+                      ? 'w-6 h-6 rounded-full bg-indigo-600 text-white shadow-sm'
                       : hasDeadline
                       ? 'text-primary font-black'
                       : 'text-gray-700 dark:text-slate-300'
@@ -144,7 +159,7 @@ export const CalendarPage: React.FC = () => {
                   {matchingProjects.slice(0, 2).map((p) => (
                     <div
                       key={p.id}
-                      className="bg-primary text-white text-[8px] md:text-[10px] rounded px-1.5 py-0.5 truncate hidden sm:block text-left shadow-2xs font-medium"
+                      className="bg-primary text-white text-[8px] md:text-[10px] rounded px-1.5 py-0.5 truncate hidden sm:block text-left shadow-sm font-medium"
                       title={p.title}
                     >
                       {p.title}

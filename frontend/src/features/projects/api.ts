@@ -11,11 +11,6 @@ export async function createProject(data: ProjectRequest): Promise<Project> {
   return response.data
 }
 
-export async function updateProject(id: number, data: Partial<ProjectRequest>): Promise<Project> {
-  const response = await api.put<Project>(`/projects/${id}`, data)
-  return response.data
-}
-
 export async function updateProjectStatus(id: number, status: string): Promise<Project> {
   const response = await api.patch<Project>(`/projects/${id}/status`, { status })
   return response.data

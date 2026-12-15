@@ -64,7 +64,7 @@ export const KanbanColumn: React.FC<KanbanColumnProps> = ({
   const projectIds = projects.map((p) => p.id)
 
   return (
-    <div className="flex flex-col flex-1 w-full min-w-[280px] rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800/80 shadow-xs h-full min-h-[580px]">
+    <div className="flex flex-col flex-1 w-full min-w-[280px] rounded-2xl bg-slate-50/80 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800/80 shadow-sm h-full min-h-[580px]">
       {/* Column Header: Uniform height across all 3 stage columns */}
       <div
         className={`p-4 border-b border-slate-200/60 dark:border-slate-800/80 border-t-4 ${columnConfig.borderAccent} rounded-t-2xl flex items-center justify-between h-14 shrink-0`}

@@ -23,11 +23,11 @@ public class DashboardController {
     @GetMapping("/overview")
     @Transactional(readOnly = true)
     public ResponseEntity<DashboardStatsResponse> getOverview() {
-        long totalEmployees = employeeRepository.count();
-
         Map<String, Long> byDepartment = toMap(employeeRepository.countEmployeesByDepartment());
         Map<String, Long> byStatus = toMap(employeeRepository.countEmployeesByStatus());
         Map<String, Long> byWorkMode = toMap(employeeRepository.countEmployeesByWorkMode());
+
+        long totalEmployees = byStatus.values().stream().mapToLong(Long::longValue).sum();
 
         long permanentCount = byStatus.getOrDefault("PERMANENT", 0L);
         double permanentRate = totalEmployees > 0

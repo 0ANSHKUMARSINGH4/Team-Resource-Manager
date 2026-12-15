@@ -1,7 +1,6 @@
 package com.teamresource.manager.auth.service;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -15,7 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Function;
 
 @Service
 public class JwtService {
@@ -48,24 +46,6 @@ public class JwtService {
                 .build();
     }
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-    public String validateAndExtractUsername(String token) {
-        Claims claims = extractAllClaims(token);
-        Date expiration = claims.getExpiration();
-        if (expiration != null && expiration.before(new Date())) {
-            throw new ExpiredJwtException(null, claims, "JWT token has expired");
-        }
-        return claims.getSubject();
-    }
-
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
@@ -79,10 +59,6 @@ public class JwtService {
                 .expiration(new Date(now + jwtExpiration))
                 .signWith(signingKey)
                 .compact();
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(extractAllClaims(token), userDetails);
     }
 
     public boolean isTokenValid(Claims claims, UserDetails userDetails) {

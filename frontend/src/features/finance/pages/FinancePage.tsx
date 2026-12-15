@@ -34,6 +34,9 @@ import { CashFlowChart, CashFlowItem } from '@/components/charts/CashFlowChart'
 import { TransactionModal } from '../components/TransactionModal'
 import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage } from '@/lib/axios'
+import { useDebounce } from '@/hooks/useDebounce'
+import { downloadCsv } from '@/lib/csv'
+import { formatCurrency } from '@/lib/format'
 
 export const FinancePage: React.FC = () => {
   const { token } = useAuthStore()
@@ -50,23 +53,14 @@ export const FinancePage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'INCOME' | 'EXPENSE'>('ALL')
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
-
-  // Currency formatter
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(val)
-  }
+  const debouncedSearch = useDebounce(searchQuery, 250)
 
   // Filtered transactions
   const filteredTransactions = useMemo(() => {
+    const q = debouncedSearch.toLowerCase()
     return transactions.filter((t) => {
       const desc = t.description || t.desc || ''
-      const matchesSearch = desc
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase())
+      const matchesSearch = !q || desc.toLowerCase().includes(q)
 
       const normalizedType =
         t.type?.toUpperCase() === 'INCOME' ? 'INCOME' : 'EXPENSE'
@@ -81,7 +75,7 @@ export const FinancePage: React.FC = () => {
 
       return matchesSearch && matchesType && matchesCategory
     })
-  }, [transactions, searchQuery, typeFilter, categoryFilter])
+  }, [transactions, debouncedSearch, typeFilter, categoryFilter])
 
   // Map monthly cash flow for chart
   const chartData: CashFlowItem[] = useMemo(() => {
@@ -124,24 +118,14 @@ export const FinancePage: React.FC = () => {
     const headers = ['ID', 'Description', 'Amount', 'Type', 'Category', 'Date']
     const rows = filteredTransactions.map((t) => [
       t.id,
-      `"${(t.description || t.desc || '').replace(/"/g, '""')}"`,
+      t.description || t.desc || '',
       t.amount,
-      t.type?.toUpperCase(),
+      t.type?.toUpperCase() || '',
       t.category || 'GENERAL',
       t.transactionDate || t.date || '',
     ])
 
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n')
-
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `trm-ledger-${new Date().toISOString().split('T')[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    downloadCsv(`trm-ledger-${new Date().toISOString().split('T')[0]}.csv`, headers, rows)
     toast.success('Ledger exported to CSV')
   }
 
@@ -257,7 +241,7 @@ export const FinancePage: React.FC = () => {
       {/* Main Content: Cash Flow Chart & Financial Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Dynamic Cash Flow Area Chart */}
-        <Card hoverEffect className="lg:col-span-2 p-6 flex flex-col justify-between">
+        <Card className="lg:col-span-2 p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -314,7 +298,7 @@ export const FinancePage: React.FC = () => {
         </Card>
 
         {/* Quick Insights & Allocation Breakdown */}
-        <Card hoverEffect className="p-6 flex flex-col justify-between space-y-4">
+        <Card className="p-6 flex flex-col justify-between space-y-4">
           <div>
             <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-1">
               Capital Allocation
@@ -378,7 +362,7 @@ export const FinancePage: React.FC = () => {
       </div>
 
       {/* Transaction Table Card */}
-      <Card hoverEffect className="overflow-hidden">
+      <Card className="overflow-hidden">
         {/* Table Filter Controls */}
         <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
@@ -413,7 +397,7 @@ export const FinancePage: React.FC = () => {
                 onClick={() => setTypeFilter('ALL')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   typeFilter === 'ALL'
-                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -424,7 +408,7 @@ export const FinancePage: React.FC = () => {
                 onClick={() => setTypeFilter('INCOME')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   typeFilter === 'INCOME'
-                    ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -435,7 +419,7 @@ export const FinancePage: React.FC = () => {
                 onClick={() => setTypeFilter('EXPENSE')}
                 className={`px-2.5 py-1 rounded-md font-semibold transition ${
                   typeFilter === 'EXPENSE'
-                    ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-2xs'
+                    ? 'bg-white dark:bg-slate-700 text-rose-600 dark:text-rose-400 shadow-sm'
                     : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >

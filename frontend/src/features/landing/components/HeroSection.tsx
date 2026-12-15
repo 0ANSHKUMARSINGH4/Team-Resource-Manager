@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -17,9 +17,24 @@ import {
   Search,
   ArrowUpRight,
 } from 'lucide-react'
-import { InteractiveAuroraField, TiltSpotlightCard } from './MotionPrimitives'
+import { InteractiveAuroraField } from './MotionPrimitives'
 
 type HeroTab = 'kpi' | 'kanban' | 'talent' | 'command'
+
+const SAMPLE_TALENT = [
+  { name: 'Sarah Connor', dept: 'Engineering', role: 'Staff Backend Architect', mode: 'Remote', score: 98, status: 'PERMANENT' },
+  { name: 'Marcus Vance', dept: 'Design & UX', role: 'Principal Designer', mode: 'Hybrid', score: 95, status: 'PERMANENT' },
+  { name: 'Elena Rostova', dept: 'Infrastructure', role: 'Senior SRE Lead', mode: 'Remote', score: 91, status: 'CONTRACT' },
+  { name: 'David Chen', dept: 'Revenue Ops', role: 'Financial Controller', mode: 'On-Site', score: 96, status: 'PERMANENT' },
+]
+
+const COMMAND_ITEMS = [
+  { title: 'Talent Directory', category: 'Navigation', shortcut: 'G T' },
+  { title: 'Kanban Delivery Board', category: 'Navigation', shortcut: 'G K' },
+  { title: 'Add New Employee Record', category: 'Quick Action', shortcut: 'N E' },
+  { title: 'Export Talent to CSV', category: 'Data Action', shortcut: 'E C' },
+  { title: 'Toggle Dark / Light Theme', category: 'Preferences', shortcut: 'T M' },
+]
 
 export const HeroSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<HeroTab>('kpi')
@@ -52,35 +67,30 @@ export const HeroSection: React.FC = () => {
     else setKanbanStage('todo')
   }
 
-  const sampleTalent = [
-    { name: 'Sarah Connor', dept: 'Engineering', role: 'Staff Backend Architect', mode: 'Remote', score: 98, status: 'PERMANENT' },
-    { name: 'Marcus Vance', dept: 'Design & UX', role: 'Principal Designer', mode: 'Hybrid', score: 95, status: 'PERMANENT' },
-    { name: 'Elena Rostova', dept: 'Infrastructure', role: 'Senior SRE Lead', mode: 'Remote', score: 91, status: 'CONTRACT' },
-    { name: 'David Chen', dept: 'Revenue Ops', role: 'Financial Controller', mode: 'On-Site', score: 96, status: 'PERMANENT' },
-  ]
+  const filteredTalent = useMemo(() => {
+    const q = talentSearch.toLowerCase()
+    if (!q) return SAMPLE_TALENT
+    return SAMPLE_TALENT.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.dept.toLowerCase().includes(q) ||
+        t.role.toLowerCase().includes(q)
+    )
+  }, [talentSearch])
 
-  const filteredTalent = sampleTalent.filter(
-    (t) =>
-      t.name.toLowerCase().includes(talentSearch.toLowerCase()) ||
-      t.dept.toLowerCase().includes(talentSearch.toLowerCase()) ||
-      t.role.toLowerCase().includes(talentSearch.toLowerCase())
-  )
-
-  const commandResults = [
-    { title: 'Talent Directory', category: 'Navigation', shortcut: 'G T' },
-    { title: 'Kanban Delivery Board', category: 'Navigation', shortcut: 'G K' },
-    { title: 'Add New Employee Record', category: 'Quick Action', shortcut: 'N E' },
-    { title: 'Export Talent to CSV', category: 'Data Action', shortcut: 'E C' },
-    { title: 'Toggle Dark / Light Theme', category: 'Preferences', shortcut: 'T M' },
-  ].filter((c) => c.title.toLowerCase().includes(commandQuery.toLowerCase()))
+  const commandResults = useMemo(() => {
+    const q = commandQuery.toLowerCase()
+    if (!q) return COMMAND_ITEMS
+    return COMMAND_ITEMS.filter((c) => c.title.toLowerCase().includes(q))
+  }, [commandQuery])
 
   return (
     <InteractiveAuroraField className="bg-gradient-to-b from-indigo-50/50 via-white to-transparent dark:from-slate-900/50 dark:via-slate-900 dark:to-slate-900">
       <section className="relative pt-12 pb-20 md:pt-20 md:pb-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           {/* Release Pill Badge */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border border-indigo-100 dark:border-slate-700 shadow-sm text-xs font-bold text-gray-800 dark:text-gray-200 mb-8 animate-float-slow hover:border-primary/50 transition-colors">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/95 dark:bg-slate-800/95 border border-indigo-100 dark:border-slate-700 shadow-sm text-xs font-bold text-gray-800 dark:text-gray-200 mb-8 animate-float-slow hover:border-primary/50 transition-colors">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
             <span className="text-primary dark:text-indigo-400 font-extrabold uppercase tracking-wide">
               Enterprise CRM 2.3
             </span>
@@ -129,7 +139,7 @@ export const HeroSection: React.FC = () => {
 
         {/* One-Click Demo Credentials Pill */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/80 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700/80 shadow-sm text-xs backdrop-blur-sm">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/95 dark:bg-slate-800/95 border border-indigo-100 dark:border-slate-700/80 shadow-sm text-xs">
             <span className="font-semibold text-gray-500 dark:text-slate-400">Demo Access:</span>
             <code className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-slate-700 text-primary dark:text-indigo-400 font-bold">
               admin@trm.com
@@ -182,8 +192,7 @@ export const HeroSection: React.FC = () => {
 
         {/* Interactive Sandbox Console (4 Live Modes) */}
         <div className="mt-12 relative mx-auto max-w-6xl">
-          <TiltSpotlightCard maxTilt={2} className="rounded-3xl">
-            <div className="relative rounded-3xl p-2 sm:p-4 bg-white/95 dark:bg-slate-800/95 border border-gray-200/90 dark:border-slate-700 shadow-2xl">
+          <div className="relative rounded-3xl p-2 sm:p-4 bg-white/95 dark:bg-slate-800/95 border border-gray-200/90 dark:border-slate-700 shadow-2xl">
             {/* Top Mock Window Header with View Switcher Tabs */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-3 border-b border-gray-100 dark:border-slate-700/60 px-3">
               <div className="flex items-center gap-2">
@@ -201,7 +210,7 @@ export const HeroSection: React.FC = () => {
                   onClick={() => setActiveTab('kpi')}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'kpi'
-                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-xs'
+                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-sm'
                       : 'text-gray-500 dark:text-slate-400 hover:text-gray-900'
                   }`}
                 >
@@ -211,7 +220,7 @@ export const HeroSection: React.FC = () => {
                   onClick={() => setActiveTab('kanban')}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'kanban'
-                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-xs'
+                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-sm'
                       : 'text-gray-500 dark:text-slate-400 hover:text-gray-900'
                   }`}
                 >
@@ -221,7 +230,7 @@ export const HeroSection: React.FC = () => {
                   onClick={() => setActiveTab('talent')}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'talent'
-                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-xs'
+                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-sm'
                       : 'text-gray-500 dark:text-slate-400 hover:text-gray-900'
                   }`}
                 >
@@ -231,7 +240,7 @@ export const HeroSection: React.FC = () => {
                   onClick={() => setActiveTab('command')}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     activeTab === 'command'
-                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-xs'
+                      ? 'bg-white dark:bg-slate-800 text-primary dark:text-indigo-400 shadow-sm'
                       : 'text-gray-500 dark:text-slate-400 hover:text-gray-900'
                   }`}
                 >
@@ -252,9 +261,9 @@ export const HeroSection: React.FC = () => {
             >
               {/* TAB 1: EXECUTIVE KPI */}
               {activeTab === 'kpi' && (
-                <div className="space-y-6 animate-in fade-in duration-300">
+                <div className="space-y-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs">
+                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm">
                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-slate-400 mb-1">
                         <span>Total Headcount</span>
                         <Users size={16} className="text-primary" />
@@ -265,7 +274,7 @@ export const HeroSection: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs">
+                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm">
                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-slate-400 mb-1">
                         <span>Active Sprints</span>
                         <Briefcase size={16} className="text-indigo-500" />
@@ -276,7 +285,7 @@ export const HeroSection: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs">
+                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm">
                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-slate-400 mb-1">
                         <span>Annual Budget</span>
                         <DollarSign size={16} className="text-emerald-500" />
@@ -287,7 +296,7 @@ export const HeroSection: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs">
+                    <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm">
                       <div className="flex items-center justify-between text-xs font-medium text-gray-500 dark:text-slate-400 mb-1">
                         <span>Avg Discipline</span>
                         <Activity size={16} className="text-violet-500" />
@@ -300,7 +309,7 @@ export const HeroSection: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                    <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs">
+                    <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm">
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white">
                           Delivery Sprints Adherence
@@ -342,7 +351,7 @@ export const HeroSection: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-xs flex flex-col justify-between">
+                    <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-gray-100 dark:border-slate-700 shadow-sm flex flex-col justify-between">
                       <div>
                         <h4 className="text-sm font-bold text-gray-900 dark:text-white mb-3">
                           Talent Distribution
@@ -364,7 +373,7 @@ export const HeroSection: React.FC = () => {
                       </div>
                       <Link
                         to="/login"
-                        className="w-full mt-4 py-2.5 rounded-xl bg-primary hover:bg-indigo-700 text-white font-bold text-xs text-center transition-colors shadow-xs"
+                        className="w-full mt-4 py-2.5 rounded-xl bg-primary hover:bg-indigo-700 text-white font-bold text-xs text-center transition-colors shadow-sm"
                       >
                         Enter Real Dashboard →
                       </Link>
@@ -375,7 +384,7 @@ export const HeroSection: React.FC = () => {
 
               {/* TAB 2: INTERACTIVE KANBAN */}
               {activeTab === 'kanban' && (
-                <div className="space-y-4 animate-in fade-in duration-300">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-gray-200 dark:border-slate-800">
                     <div>
                       <h4 className="font-bold text-sm text-gray-900 dark:text-white">
@@ -387,7 +396,7 @@ export const HeroSection: React.FC = () => {
                     </div>
                     <button
                       onClick={advanceKanban}
-                      className="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-indigo-700 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
                     >
                       <span>Advance Task →</span>
                     </button>
@@ -403,7 +412,7 @@ export const HeroSection: React.FC = () => {
                         </span>
                       </div>
                       {kanbanStage === 'todo' && (
-                        <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-slate-700/80 border border-indigo-200 dark:border-slate-600 mb-2 shadow-xs">
+                        <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-slate-700/80 border border-indigo-200 dark:border-slate-600 mb-2 shadow-sm">
                           <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-primary text-white">
                             Current Focus
                           </span>
@@ -432,7 +441,7 @@ export const HeroSection: React.FC = () => {
                         </span>
                       </div>
                       {kanbanStage === 'in_progress' && (
-                        <div className="p-3 rounded-xl bg-indigo-100/70 dark:bg-slate-700 border border-primary/40 dark:border-indigo-500 mb-2 shadow-xs animate-in zoom-in-95 duration-200">
+                        <div className="p-3 rounded-xl bg-indigo-100/70 dark:bg-slate-700 border border-primary/40 dark:border-indigo-500 mb-2 shadow-sm animate-panel-enter">
                           <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-primary text-white">
                             Active Stage
                           </span>
@@ -464,7 +473,7 @@ export const HeroSection: React.FC = () => {
                         </span>
                       </div>
                       {kanbanStage === 'done' && (
-                        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 mb-2 shadow-xs animate-in zoom-in-95 duration-200">
+                        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 mb-2 shadow-sm animate-panel-enter">
                           <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-600 text-white">
                             ✓ Shipped
                           </span>
@@ -489,8 +498,8 @@ export const HeroSection: React.FC = () => {
 
               {/* TAB 3: TALENT DIRECTORY SEARCH */}
               {activeTab === 'talent' && (
-                <div className="space-y-4 animate-in fade-in duration-300">
-                  <div className="flex items-center gap-3 bg-white dark:bg-slate-800 p-2.5 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-xs">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 bg-white dark:bg-slate-800 p-2.5 rounded-2xl border border-gray-200 dark:border-slate-700 shadow-sm">
                     <Search size={16} className="text-gray-400 ml-1" />
                     <input
                       type="text"
@@ -512,7 +521,7 @@ export const HeroSection: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/60 text-xs overflow-hidden shadow-xs">
+                  <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 divide-y divide-gray-100 dark:divide-slate-700/60 text-xs overflow-hidden shadow-sm">
                     {filteredTalent.length === 0 ? (
                       <div className="py-8 text-center text-gray-400 text-xs">
                         No team member matches &quot;{talentSearch}&quot;. Try typing &quot;Sarah&quot; or &quot;Remote&quot;.
@@ -524,7 +533,7 @@ export const HeroSection: React.FC = () => {
                           className="p-3.5 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-slate-700/40 transition-colors"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">
                               {member.name.split(' ').map((n) => n[0]).join('')}
                             </div>
                             <div>
@@ -555,7 +564,7 @@ export const HeroSection: React.FC = () => {
 
               {/* TAB 4: INTERACTIVE COMMAND PALETTE (⌘K) */}
               {activeTab === 'command' && (
-                <div className="space-y-4 animate-in fade-in duration-300 max-w-xl mx-auto">
+                <div className="space-y-4 max-w-xl mx-auto">
                   <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-primary/30 shadow-xl space-y-3">
                     <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100 dark:border-slate-700">
                       <Command size={18} className="text-primary" />
@@ -601,9 +610,8 @@ export const HeroSection: React.FC = () => {
               )}
             </div>
           </div>
-          </TiltSpotlightCard>
           <p className="mt-4 text-[11px] font-semibold text-gray-400 dark:text-slate-500">
-            Interactive canvas — move your cursor, click empty background for ripples, or switch console tabs above
+            Interactive canvas — click empty background for ripples, or switch console tabs above
           </p>
         </div>
       </div>

@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/cn'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { useAuthStore } from '@/features/auth/store'
+import { useUIStore } from '@/stores/uiStore'
 
 interface CommandItem {
   id: string
@@ -33,20 +34,23 @@ interface CommandItem {
 }
 
 export const CommandPalette: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false)
+  const isOpen = useUIStore((s) => s.isCommandPaletteOpen)
+  const closePalette = useUIStore((s) => s.closeCommandPalette)
+  const togglePalette = useUIStore((s) => s.toggleCommandPalette)
+
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const { toggleDarkMode, isDark } = useDarkMode()
-  const { logout } = useAuthStore()
+  const logout = useAuthStore((s) => s.logout)
 
   const close = useCallback(() => {
-    setIsOpen(false)
+    closePalette()
     setQuery('')
     setActiveIndex(0)
-  }, [])
+  }, [closePalette])
 
   const items: CommandItem[] = useMemo(
     () => [
@@ -187,47 +191,66 @@ export const CommandPalette: React.FC = () => {
     return map
   }, [filtered])
 
-  // Global shortcut ⌘/ / Ctrl+/ (⌘K / Ctrl+K is bound to the navbar Quick Bar)
+  // Keep refs fresh so the global keydown listener never tears down/re-attaches on hover or arrow keys
+  const isOpenRef = useRef(isOpen)
+  const filteredRef = useRef(filtered)
+  const activeIndexRef = useRef(activeIndex)
+  const closeRef = useRef(close)
+  const toggleRef = useRef(togglePalette)
+
+  isOpenRef.current = isOpen
+  filteredRef.current = filtered
+  activeIndexRef.current = activeIndex
+  closeRef.current = close
+  toggleRef.current = togglePalette
+
+  // Single global shortcut + navigation listener (⌘K / Ctrl+K and ⌘/ / Ctrl+/)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+      const lowerKey = e.key.toLowerCase()
+      if ((e.metaKey || e.ctrlKey) && (lowerKey === 'k' || e.key === '/')) {
         e.preventDefault()
-        setIsOpen((prev) => !prev)
+        if (isOpenRef.current) {
+          closeRef.current()
+        } else {
+          setQuery('')
+          setActiveIndex(0)
+          toggleRef.current()
+        }
+        return
+      }
+
+      if (!isOpenRef.current) return
+
+      const currentFiltered = filteredRef.current
+      if (e.key === 'Escape') {
+        closeRef.current()
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        if (currentFiltered.length === 0) return
+        setActiveIndex((i) => Math.min(i + 1, currentFiltered.length - 1))
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        if (currentFiltered.length === 0) return
+        setActiveIndex((i) => Math.max(i - 1, 0))
+      } else if (e.key === 'Enter') {
+        const selected = currentFiltered[activeIndexRef.current]
+        if (selected) {
+          e.preventDefault()
+          selected.action()
+        }
       }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [])
 
-  // Auto-focus input
+  // Auto-focus input when opened
   useEffect(() => {
     if (isOpen) {
       requestAnimationFrame(() => inputRef.current?.focus())
     }
   }, [isOpen])
-
-  // Keyboard navigation in list
-  useEffect(() => {
-    if (!isOpen) return
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        close()
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        if (filtered.length === 0) return
-        setActiveIndex((i) => Math.min(i + 1, filtered.length - 1))
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        if (filtered.length === 0) return
-        setActiveIndex((i) => Math.max(i - 1, 0))
-      } else if (e.key === 'Enter' && filtered[activeIndex]) {
-        e.preventDefault()
-        filtered[activeIndex].action()
-      }
-    }
-    document.addEventListener('keydown', handler)
-    return () => document.removeEventListener('keydown', handler)
-  }, [isOpen, activeIndex, filtered, close])
 
   // Reset active index on filter change
   useEffect(() => {
@@ -249,14 +272,14 @@ export const CommandPalette: React.FC = () => {
     <div className="fixed inset-0 z-[60] flex items-start justify-center pt-[15vh]">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+        className="absolute inset-0 bg-black/50"
         onClick={close}
         aria-hidden
       />
 
       {/* Dialog */}
       <div
-        className="relative w-full max-w-xl mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 overflow-hidden animate-in fade-in zoom-in-95 duration-200"
+        className="relative w-full max-w-xl mx-4 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700 overflow-hidden animate-panel-enter"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
@@ -306,7 +329,7 @@ export const CommandPalette: React.FC = () => {
                       className={cn(
                         'w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors',
                         isActive
-                          ? 'bg-primary/8 dark:bg-indigo-500/15'
+                          ? 'bg-primary/10 dark:bg-indigo-500/15'
                           : 'hover:bg-gray-50 dark:hover:bg-slate-700/40'
                       )}
                     >
@@ -363,7 +386,7 @@ export const CommandPalette: React.FC = () => {
           </div>
           <div className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-slate-500">
             <Command size={11} />
-            <span className="font-bold">/</span>
+            <span className="font-bold">K / /</span>
           </div>
         </div>
       </div>

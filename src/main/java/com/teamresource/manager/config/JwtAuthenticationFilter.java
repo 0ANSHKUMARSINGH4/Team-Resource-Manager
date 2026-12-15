@@ -38,14 +38,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
         String path = request.getServletPath();
-        return "/".equals(path)
+        if ("/".equals(path)
                 || path.startsWith("/api/v1/auth/")
                 || path.startsWith("/api/auth/")
                 || "/api/v1/health".equals(path)
                 || "/api/health".equals(path)
                 || "/health".equals(path)
                 || "/healthz".equals(path)
-                || "/actuator/health".equals(path);
+                || "/actuator/health".equals(path)) {
+            return true;
+        }
+        if ("GET".equalsIgnoreCase(request.getMethod())) {
+            return isPublicReadPath(path, "/api/v1/employees")
+                    || isPublicReadPath(path, "/api/employees")
+                    || isPublicReadPath(path, "/api/v1/dashboard")
+                    || isPublicReadPath(path, "/api/dashboard")
+                    || isPublicReadPath(path, "/api/v1/projects")
+                    || isPublicReadPath(path, "/api/projects")
+                    || isPublicReadPath(path, "/api/v1/finance")
+                    || isPublicReadPath(path, "/api/finance");
+        }
+        return false;
+    }
+
+    private boolean isPublicReadPath(String path, String prefix) {
+        return path.equals(prefix) || path.startsWith(prefix + "/");
     }
 
     @Override

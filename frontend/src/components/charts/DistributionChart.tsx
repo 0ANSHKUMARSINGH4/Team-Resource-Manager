@@ -12,13 +12,15 @@ interface DistributionChartProps {
   total?: number
 }
 
-const defaultColors = ['#10B981', '#6366F1', '#F59E0B', '#EF4444']
+const DEFAULT_COLORS = ['#10B981', '#6366F1', '#F59E0B', '#EF4444']
+
+const DEFAULT_DATA: DistributionItem[] = [
+  { name: 'On-Site', value: 35, color: '#10B981' },
+  { name: 'Remote', value: 65, color: '#6366F1' },
+]
 
 export const DistributionChart: React.FC<DistributionChartProps> = ({
-  data = [
-    { name: 'On-Site', value: 35, color: '#10B981' },
-    { name: 'Remote', value: 65, color: '#6366F1' },
-  ],
+  data = DEFAULT_DATA,
   total,
 }) => {
   const calculatedTotal = total ?? data.reduce((sum, item) => sum + item.value, 0)
@@ -35,11 +37,12 @@ export const DistributionChart: React.FC<DistributionChartProps> = ({
             endAngle={450}
             dataKey="value"
             stroke="none"
+            isAnimationActive={false}
           >
             {data.map((entry, index) => (
               <Cell
                 key={`cell-${index}`}
-                fill={entry.color || defaultColors[index % defaultColors.length]}
+                fill={entry.color || DEFAULT_COLORS[index % DEFAULT_COLORS.length]}
               />
             ))}
           </Pie>

@@ -50,7 +50,7 @@ export const SlideOver: React.FC<SlideOverProps> = ({
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/30 dark:bg-black/50 backdrop-blur-[2px] animate-in fade-in duration-200"
+        className="absolute inset-0 bg-black/50"
         onClick={onClose}
         aria-hidden
       />
@@ -59,8 +59,7 @@ export const SlideOver: React.FC<SlideOverProps> = ({
       <div
         ref={panelRef}
         className={cn(
-          'relative w-full bg-white dark:bg-slate-800 shadow-2xl flex flex-col',
-          'animate-in slide-in-from-right duration-300 ease-out',
+          'relative w-full bg-white dark:bg-slate-800 shadow-2xl flex flex-col animate-panel-enter',
           widthClasses[width]
         )}
         role="dialog"

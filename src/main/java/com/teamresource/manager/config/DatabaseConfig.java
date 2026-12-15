@@ -78,7 +78,7 @@ public class DatabaseConfig {
         return new HikariDataSource(config);
     }
 
-    private void applyPoolTuning(HikariConfig config) {
+    void applyPoolTuning(HikariConfig config) {
         config.setMaximumPoolSize(hikariMaxPoolSize);
         config.setMinimumIdle(hikariMinIdle);
         config.setIdleTimeout(hikariIdleTimeout);
@@ -129,7 +129,6 @@ public class DatabaseConfig {
             config.setUsername(username);
             config.setPassword(password);
             config.setDriverClassName("org.postgresql.Driver");
-            applyDefaultPoolSettings(config);
 
             return config;
         } catch (URISyntaxException e) {
@@ -149,7 +148,6 @@ public class DatabaseConfig {
             config.setPassword(defaultPass);
         }
         config.setDriverClassName("org.postgresql.Driver");
-        applyDefaultPoolSettings(config);
         return config;
     }
 
@@ -165,14 +163,6 @@ public class DatabaseConfig {
         config.setDriverClassName((driverClass != null && !driverClass.isBlank()) ? driverClass : "org.h2.Driver");
 
         return config;
-    }
-
-    private static void applyDefaultPoolSettings(HikariConfig config) {
-        config.setMaximumPoolSize(DEFAULT_MAX_POOL_SIZE);
-        config.setMinimumIdle(DEFAULT_MIN_IDLE);
-        config.setIdleTimeout(DEFAULT_IDLE_TIMEOUT_MS);
-        config.setMaxLifetime(DEFAULT_MAX_LIFETIME_MS);
-        config.setConnectionTimeout(DEFAULT_CONNECTION_TIMEOUT_MS);
     }
 
     private static String decodeUriComponent(String value) {

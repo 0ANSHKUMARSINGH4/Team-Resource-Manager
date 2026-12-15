@@ -193,6 +193,12 @@
                                 <exclude>com/teamresource/manager/config/VaadinSecurityConfig.java</exclude>
                                 <exclude>com/teamresource/manager/config/VaadinAppShellConfig.java</exclude>
                                 <exclude>com/teamresource/manager/config/SecurityService.java</exclude>
+                                <exclude>com/teamresource/manager/config/VaadinDataSeeder.java</exclude>
+                                <exclude>com/teamresource/manager/entity/Event.java</exclude>
+                                <exclude>com/teamresource/manager/entity/ActivityLog.java</exclude>
+                                <exclude>com/teamresource/manager/repository/EventRepository.java</exclude>
+                                <exclude>com/teamresource/manager/repository/ActivityLogRepository.java</exclude>
+                                <exclude>com/teamresource/manager/service/DashboardService.java</exclude>
                             </excludes>
                         </configuration>
                     </plugin>

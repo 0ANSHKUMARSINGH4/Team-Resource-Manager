@@ -74,219 +74,57 @@ export const RevealOnScroll: React.FC<RevealOnScrollProps> = ({
   )
 }
 
-interface TiltSpotlightCardProps {
-  children: React.ReactNode
-  className?: string
-  maxTilt?: number
-}
-
-/**
- * Interactive 3D perspective card with cursor-following radial spotlight glare.
- * Driven via CSS variables + rAF to avoid React re-renders on mousemove.
- */
-export const TiltSpotlightCard: React.FC<TiltSpotlightCardProps> = ({
-  children,
-  className = '',
-  maxTilt = 4,
-}) => {
-  const cardRef = useRef<HTMLDivElement | null>(null)
-  const rectRef = useRef<DOMRect | null>(null)
-  const rectDirtyRef = useRef(true)
-  const rafRef = useRef<number | null>(null)
-  const coordsRef = useRef({ x: 0, y: 0 })
-
-  useEffect(() => {
-    const markDirty = () => {
-      rectDirtyRef.current = true
-    }
-    window.addEventListener('resize', markDirty, { passive: true })
-    window.addEventListener('scroll', markDirty, { passive: true })
-    return () => {
-      window.removeEventListener('resize', markDirty)
-      window.removeEventListener('scroll', markDirty)
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-      }
-    }
-  }, [])
-
-  const handleMouseEnter = () => {
-    if (cardRef.current) {
-      rectRef.current = cardRef.current.getBoundingClientRect()
-      rectDirtyRef.current = false
-    }
-  }
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    coordsRef.current.x = e.clientX
-    coordsRef.current.y = e.clientY
-
-    if (rafRef.current !== null) return
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafRef.current = null
-      const el = cardRef.current
-      if (!el) return
-
-      if (!rectRef.current || rectDirtyRef.current) {
-        rectRef.current = el.getBoundingClientRect()
-        rectDirtyRef.current = false
-      }
-      const rect = rectRef.current
-      if (!rect.width || !rect.height) return
-
-      const xPct = Math.min(1, Math.max(0, (coordsRef.current.x - rect.left) / rect.width))
-      const yPct = Math.min(1, Math.max(0, (coordsRef.current.y - rect.top) / rect.height))
-      const rotateY = (xPct - 0.5) * maxTilt * 2
-      const rotateX = -(yPct - 0.5) * maxTilt * 2
-
-      el.style.setProperty('--rx', `${rotateX.toFixed(2)}deg`)
-      el.style.setProperty('--ry', `${rotateY.toFixed(2)}deg`)
-      el.style.setProperty('--mx', `${(xPct * 100).toFixed(2)}%`)
-      el.style.setProperty('--my', `${(yPct * 100).toFixed(2)}%`)
-      el.style.setProperty('--glow-opacity', '1')
-    })
-  }
-
-  const handleMouseLeave = () => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    rectRef.current = null
-    rectDirtyRef.current = true
-    const el = cardRef.current
-    if (!el) return
-    el.style.setProperty('--rx', '0deg')
-    el.style.setProperty('--ry', '0deg')
-    el.style.setProperty('--glow-opacity', '0')
-  }
-
-  return (
-    <div
-      ref={cardRef}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        transform: 'perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))',
-      }}
-      className={`relative transition-transform duration-300 ease-out ${className}`}
-    >
-      {/* Dynamic cursor spotlight overlay */}
-      <div
-        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300 z-10"
-        style={{
-          opacity: 'var(--glow-opacity, 0)',
-          background:
-            'radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(99, 102, 241, 0.14), transparent 55%)',
-        }}
-      />
-      {children}
-    </div>
-  )
-}
-
-interface Ripple {
-  id: number
-  x: number
-  y: number
-}
-
 interface InteractiveAuroraFieldProps {
   children: React.ReactNode
   className?: string
 }
 
 /**
- * Playable cursor-following aurora backdrop with click ripples and pre-softened floating orbs.
+ * Lightweight aurora backdrop with CSS dot-grid, pre-softened static radial glows,
+ * and imperative DOM click ripples (zero React state re-renders on click/mousemove).
  */
 export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
   children,
   className = '',
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const rectRef = useRef<DOMRect | null>(null)
-  const rectDirtyRef = useRef(true)
-  const rafRef = useRef<number | null>(null)
-  const coordsRef = useRef({ x: 0, y: 0 })
+  const rippleHostRef = useRef<HTMLDivElement | null>(null)
   const rippleTimersRef = useRef<Set<number>>(new Set())
-  const [ripples, setRipples] = useState<Ripple[]>([])
 
   useEffect(() => {
     const timers = rippleTimersRef.current
-    const markDirty = () => {
-      rectDirtyRef.current = true
-    }
-    window.addEventListener('resize', markDirty, { passive: true })
-    window.addEventListener('scroll', markDirty, { passive: true })
     return () => {
-      window.removeEventListener('resize', markDirty)
-      window.removeEventListener('scroll', markDirty)
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current)
-      }
       timers.forEach((timerId) => window.clearTimeout(timerId))
       timers.clear()
     }
   }, [])
 
-  const handleMouseEnter = () => {
-    if (containerRef.current) {
-      rectRef.current = containerRef.current.getBoundingClientRect()
-      rectDirtyRef.current = false
-    }
-  }
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    coordsRef.current.x = e.clientX
-    coordsRef.current.y = e.clientY
-
-    if (rafRef.current !== null) return
-    rafRef.current = window.requestAnimationFrame(() => {
-      rafRef.current = null
-      const el = containerRef.current
-      if (!el) return
-
-      if (!rectRef.current || rectDirtyRef.current) {
-        rectRef.current = el.getBoundingClientRect()
-        rectDirtyRef.current = false
-      }
-      const rect = rectRef.current
-      if (!rect.width || !rect.height) return
-
-      const x = ((coordsRef.current.x - rect.left) / rect.width) * 100
-      const y = ((coordsRef.current.y - rect.top) / rect.height) * 100
-      el.style.setProperty('--cx', `${x.toFixed(2)}%`)
-      el.style.setProperty('--cy', `${y.toFixed(2)}%`)
-      el.style.setProperty('--c-opacity', '1')
-    })
-  }
-
-  const handleMouseLeave = () => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-    rectRef.current = null
-    rectDirtyRef.current = true
-    containerRef.current?.style.setProperty('--c-opacity', '0.45')
-  }
-
   const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = containerRef.current
-    if (!el) return
-    const rect =
-      rectRef.current && !rectDirtyRef.current ? rectRef.current : el.getBoundingClientRect()
-    rectRef.current = rect
-    rectDirtyRef.current = false
+    const container = containerRef.current
+    const host = rippleHostRef.current
+    if (!container || !host) return
 
-    const id = Date.now() + Math.random()
+    const rect = container.getBoundingClientRect()
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
-    setRipples((prev) => [...prev.slice(-4), { id, x, y }])
+
+    // Cap simultaneous active ripples to avoid DOM bloat on rapid clicks
+    if (host.childElementCount >= 5 && host.firstElementChild) {
+      host.removeChild(host.firstElementChild)
+    }
+
+    const span = document.createElement('span')
+    span.className =
+      'pointer-events-none absolute w-28 h-28 rounded-full border border-indigo-400/45 bg-indigo-400/10 animate-ripple'
+    span.style.left = `${x}px`
+    span.style.top = `${y}px`
+    host.appendChild(span)
+
     const timerId = window.setTimeout(() => {
       rippleTimersRef.current.delete(timerId)
-      setRipples((prev) => prev.filter((r) => r.id !== id))
+      if (span.parentNode === host) {
+        host.removeChild(span)
+      }
     }, 950)
     rippleTimersRef.current.add(timerId)
   }
@@ -294,56 +132,41 @@ export const InteractiveAuroraField: React.FC<InteractiveAuroraFieldProps> = ({
   return (
     <div
       ref={containerRef}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
       onClick={handleClick}
       className={`relative overflow-hidden ${className}`}
     >
       {/* Subtle architectural dot matrix */}
       <div className="pointer-events-none absolute inset-0 landing-dot-grid opacity-70 -z-20" />
 
-      {/* Drifting living aurora orbs (pre-softened radial gradients — zero blur pass) */}
+      {/* Pre-softened static radial glows (zero blur pass, zero continuous animation) */}
       <div
-        className="pointer-events-none absolute -top-48 left-1/4 w-[680px] h-[680px] rounded-full animate-aurora -z-10"
+        className="pointer-events-none absolute -top-48 left-1/4 w-[680px] h-[680px] rounded-full -z-10"
         style={{
           background:
-            'radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(139, 92, 246, 0.12) 40%, transparent 72%)',
+            'radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, rgba(139, 92, 246, 0.1) 40%, transparent 72%)',
         }}
       />
       <div
-        className="pointer-events-none top-1/4 right-[4%] absolute w-[620px] h-[620px] rounded-full animate-aurora-reverse -z-10"
+        className="pointer-events-none top-1/4 right-[4%] absolute w-[620px] h-[620px] rounded-full -z-10"
         style={{
           background:
-            'radial-gradient(circle, rgba(217, 70, 239, 0.16) 0%, rgba(56, 189, 248, 0.12) 42%, transparent 72%)',
+            'radial-gradient(circle, rgba(217, 70, 239, 0.14) 0%, rgba(56, 189, 248, 0.1) 42%, transparent 72%)',
         }}
       />
       <div
-        className="pointer-events-none -bottom-24 left-[6%] absolute w-[540px] h-[540px] rounded-full animate-aurora -z-10"
+        className="pointer-events-none -bottom-24 left-[6%] absolute w-[540px] h-[540px] rounded-full -z-10"
         style={{
           background:
-            'radial-gradient(circle, rgba(52, 211, 153, 0.15) 0%, rgba(99, 102, 241, 0.14) 42%, transparent 72%)',
-        }}
-      />
-
-      {/* Interactive liquid cursor glow */}
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500 -z-10"
-        style={{
-          opacity: 'var(--c-opacity, 0.45)',
-          background:
-            'radial-gradient(560px circle at var(--cx, 50%) var(--cy, 30%), rgba(99, 102, 241, 0.16), rgba(139, 92, 246, 0.08) 38%, transparent 70%)',
+            'radial-gradient(circle, rgba(52, 211, 153, 0.13) 0%, rgba(99, 102, 241, 0.12) 42%, transparent 72%)',
         }}
       />
 
-      {/* Interactive click wave ripples */}
-      {ripples.map((r) => (
-        <span
-          key={r.id}
-          style={{ left: r.x, top: r.y }}
-          className="pointer-events-none absolute w-28 h-28 rounded-full border border-indigo-400/45 bg-indigo-400/10 animate-ripple -z-10"
-        />
-      ))}
+      {/* Imperative click ripple container */}
+      <div
+        ref={rippleHostRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10"
+      />
 
       {children}
     </div>

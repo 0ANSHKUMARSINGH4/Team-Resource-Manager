@@ -1,36 +1,37 @@
 import React from 'react'
 import { Star, Quote } from 'lucide-react'
 
+const TESTIMONIALS = [
+  {
+    quote:
+      'TRM replaced our messy mix of Jira, Excel, and BambooHR. We can now see employee availability, sprint delivery, and budget burn in one tab.',
+    author: 'Alex Rivera',
+    role: 'VP of Engineering',
+    company: 'DataPulse Cloud',
+    rating: 5,
+    metric: 'Saved 14 hrs/week on staffing',
+  },
+  {
+    quote:
+      'The speed and responsiveness of TRM is unbelievable compared to Salesforce. Clean, high-contrast dark mode and instant search make daily planning effortless.',
+    author: 'Maya Lin',
+    role: 'Head of Operations',
+    company: 'ScaleVelocity',
+    rating: 5,
+    metric: '3.4x faster delivery planning',
+  },
+  {
+    quote:
+      'Having financial analytics directly tied to employee projects gives our executive team clear revenue visibility without waiting for monthly accountant reports.',
+    author: 'David Chen',
+    role: 'Chief Technology Officer',
+    company: 'Nexus Mobility',
+    rating: 5,
+    metric: '100% budget forecast accuracy',
+  },
+]
+
 export const TestimonialsSection: React.FC = () => {
-  const testimonials = [
-    {
-      quote:
-        'TRM replaced our messy mix of Jira, Excel, and BambooHR. We can now see employee availability, sprint delivery, and budget burn in one tab.',
-      author: 'Alex Rivera',
-      role: 'VP of Engineering',
-      company: 'DataPulse Cloud',
-      rating: 5,
-      metric: 'Saved 14 hrs/week on staffing',
-    },
-    {
-      quote:
-        'The speed and responsiveness of TRM is unbelievable compared to Salesforce. Clean, high-contrast dark mode and instant search make daily planning effortless.',
-      author: 'Maya Lin',
-      role: 'Head of Operations',
-      company: 'ScaleVelocity',
-      rating: 5,
-      metric: '3.4x faster delivery planning',
-    },
-    {
-      quote:
-        'Having financial analytics directly tied to employee projects gives our executive team clear revenue visibility without waiting for monthly accountant reports.',
-      author: 'David Chen',
-      role: 'Chief Technology Officer',
-      company: 'Nexus Mobility',
-      rating: 5,
-      metric: '100% budget forecast accuracy',
-    },
-  ]
 
   return (
     <section id="testimonials" className="py-24 bg-white dark:bg-slate-900 transition-colors">
@@ -45,7 +46,7 @@ export const TestimonialsSection: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {testimonials.map((t, idx) => (
+          {TESTIMONIALS.map((t, idx) => (
             <div
               key={idx}
               className="rounded-3xl p-8 bg-gray-50/80 dark:bg-slate-800/60 border border-gray-100 dark:border-slate-700/80 shadow-sm hover:-translate-y-1.5 hover:shadow-xl hover:border-indigo-200 dark:hover:border-slate-600 transition-all duration-300 flex flex-col justify-between"

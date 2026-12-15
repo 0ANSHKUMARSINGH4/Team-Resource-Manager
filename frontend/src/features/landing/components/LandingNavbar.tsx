@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Sun, Moon, ArrowRight, LayoutDashboard, LogIn } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store'
@@ -6,9 +6,10 @@ import { useDarkMode } from '@/hooks/useDarkMode'
 
 export const LandingNavbar: React.FC = () => {
   const { isDark, toggleDarkMode } = useDarkMode()
-  const { isAuthenticated, token } = useAuthStore()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const token = useAuthStore((s) => s.token)
   const navigate = useNavigate()
-  const [scrollPct, setScrollPct] = useState(0)
+  const progressBarRef = useRef<HTMLDivElement | null>(null)
 
   const isLoggedIn = Boolean(token && token.trim() && isAuthenticated)
 
@@ -18,8 +19,10 @@ export const LandingNavbar: React.FC = () => {
     const updateScroll = () => {
       rafId = null
       const max = document.documentElement.scrollHeight - window.innerHeight
-      const nextPct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0
-      setScrollPct((prev) => (Math.abs(prev - nextPct) > 0.2 ? nextPct : prev))
+      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`
+      }
     }
 
     const onScroll = () => {
@@ -37,7 +40,7 @@ export const LandingNavbar: React.FC = () => {
   }, [])
 
   return (
-    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-gray-100 dark:border-slate-800 transition-colors">
+    <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-slate-900/95 border-b border-gray-100 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-3 group">
@@ -118,11 +121,12 @@ export const LandingNavbar: React.FC = () => {
           )}
         </div>
       </div>
-      {/* Live Scroll Progress Track */}
+      {/* Live Scroll Progress Track (driven via DOM ref transform) */}
       <div className="h-[2px] w-full bg-transparent overflow-hidden">
         <div
-          className="h-full bg-gradient-to-r from-primary via-violet-500 to-cyan-400 transition-[width] duration-150 ease-out"
-          style={{ width: `${scrollPct}%` }}
+          ref={progressBarRef}
+          className="h-full w-full origin-left bg-gradient-to-r from-primary via-violet-500 to-cyan-400 will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
     </header>

@@ -27,11 +27,6 @@ export async function getEmployees(filters?: EmployeeFilters): Promise<PagedResp
   return response.data
 }
 
-export async function getEmployeeById(id: number): Promise<Employee> {
-  const response = await api.get<Employee>(`/employees/${id}`)
-  return response.data
-}
-
 export async function createEmployee(data: EmployeeRequest): Promise<Employee> {
   const response = await api.post<Employee>('/employees', data)
   return response.data

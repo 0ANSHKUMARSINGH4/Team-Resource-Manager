@@ -23,7 +23,3 @@ export interface ProjectRequest {
   team?: number
   budget?: number
 }
-
-export interface ProjectStatusUpdateRequest {
-  status: 'TODO' | 'IN_PROGRESS' | 'DONE'
-}

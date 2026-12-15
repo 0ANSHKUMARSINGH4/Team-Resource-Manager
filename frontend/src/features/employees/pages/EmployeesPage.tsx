@@ -18,6 +18,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useDebounce } from '@/hooks/useDebounce'
 import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage, isDemoSessionToken } from '@/lib/axios'
+import { downloadCsv } from '@/lib/csv'
 
 export const EmployeesPage: React.FC = () => {
   const { token } = useAuthStore()
@@ -99,23 +100,16 @@ export const EmployeesPage: React.FC = () => {
     const headers = ['ID', 'Name', 'Email', 'Department', 'Designation', 'Status', 'Work Mode', 'Discipline Score']
     const rows = employees.map((emp) => [
       emp.id,
-      `"${emp.name.replace(/"/g, '""')}"`,
-      `"${(emp.email || '').replace(/"/g, '""')}"`,
-      `"${emp.department.replace(/"/g, '""')}"`,
-      `"${(emp.designation || '').replace(/"/g, '""')}"`,
+      emp.name,
+      emp.email || '',
+      emp.department,
+      emp.designation || '',
       emp.status,
       emp.workMode || 'REMOTE',
       emp.disciplineScore ?? 85,
     ])
 
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `trm-talent-export-${new Date().toISOString().slice(0, 10)}.csv`
-    link.click()
-    URL.revokeObjectURL(url)
+    downloadCsv(`trm-talent-export-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
     toast.success(`Exported ${employees.length} employees to CSV`)
   }
 

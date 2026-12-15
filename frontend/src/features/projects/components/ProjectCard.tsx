@@ -3,6 +3,7 @@ import { Clock, CheckCircle2, Trash2, Calendar, DollarSign } from 'lucide-react'
 import type { Project } from '../types'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { formatCurrency } from '@/lib/format'
 
 interface ProjectCardProps {
   project: Project
@@ -13,13 +14,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onDelete }) =
   const isDone = project.status === 'Done' || project.status === 'DONE'
   const teamSize = project.team ?? 3
 
-  const formattedBudget = project.budget
-    ? new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        maximumFractionDigits: 0,
-      }).format(project.budget)
-    : null
+  const formattedBudget = project.budget ? formatCurrency(project.budget) : null
 
   return (
     <Card
@@ -41,7 +36,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onDelete }) =
         {/* Top Header: Clean Uniform Icon Bubble and Status Badge */}
         <div className="flex justify-between items-center mb-4">
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors shadow-2xs ${
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors shadow-sm ${
               isDone
                 ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60'
                 : 'bg-indigo-50 dark:bg-slate-700/80 text-primary dark:text-indigo-400 border border-indigo-100 dark:border-slate-600'
@@ -71,7 +66,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onDelete }) =
           </div>
 
           {formattedBudget && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 shadow-sm">
               <DollarSign size={11} /> {formattedBudget}
             </span>
           )}
@@ -84,13 +79,13 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onDelete }) =
           {[...Array(Math.min(teamSize, 4))].map((_, i) => (
             <div
               key={i}
-              className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 ring-2 ring-white dark:ring-slate-800 flex items-center justify-center text-[10px] font-bold shadow-2xs"
+              className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 ring-2 ring-white dark:ring-slate-800 flex items-center justify-center text-[10px] font-bold shadow-sm"
             >
               U{i + 1}
             </div>
           ))}
           {teamSize > 4 && (
-            <div className="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 ring-2 ring-white dark:ring-slate-800 flex items-center justify-center text-[10px] font-bold shadow-2xs">
+            <div className="w-7 h-7 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 ring-2 ring-white dark:ring-slate-800 flex items-center justify-center text-[10px] font-bold shadow-sm">
               +{teamSize - 4}
             </div>
           )}

@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -35,18 +34,8 @@ public class EmployeeService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<Employee> findById(Long id) {
-        return employeeRepository.findById(id);
-    }
-
-    @Transactional(readOnly = true)
     public List<String> getDepartments() {
         return employeeRepository.findAllDepartments();
-    }
-
-    @Transactional(readOnly = true)
-    public long count() {
-        return employeeRepository.count();
     }
 
     @Transactional

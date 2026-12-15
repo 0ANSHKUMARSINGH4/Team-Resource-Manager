@@ -148,7 +148,7 @@ export const EmployeeDetailDrawer: React.FC<EmployeeDetailDrawerProps> = ({
           {employee.email && (
             <a
               href={`mailto:${employee.email}`}
-              className="inline-flex items-center justify-center font-medium transition-colors border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-xs px-3 py-1.5 text-xs rounded-md gap-1.5"
+              className="inline-flex items-center justify-center font-medium transition-colors border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 shadow-sm px-3 py-1.5 text-xs rounded-md gap-1.5"
             >
               <Mail size={14} /> Send Email
             </a>

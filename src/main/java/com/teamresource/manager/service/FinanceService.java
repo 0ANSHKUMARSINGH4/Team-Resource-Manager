@@ -6,6 +6,7 @@ import com.teamresource.manager.finance.dto.TransactionRequest;
 import com.teamresource.manager.finance.dto.TransactionResponse;
 import com.teamresource.manager.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,32 +32,30 @@ public class FinanceService {
     }
 
     @Transactional(readOnly = true)
+    public List<Transaction> searchTransactions(String query, Pageable pageable) {
+        return transactionRepository.findByDescriptionContainingIgnoreCaseOrderByTransactionDateDesc(query, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public BigDecimal getTotalIncome() {
-        BigDecimal sum = transactionRepository.sumTotalIncome();
-        return sum != null ? sum : BigDecimal.ZERO;
+        return getTotals().income();
     }
 
     @Transactional(readOnly = true)
     public BigDecimal getTotalExpenses() {
-        BigDecimal sum = transactionRepository.sumTotalExpense();
-        return sum != null ? sum : BigDecimal.ZERO;
+        return getTotals().expenses();
     }
 
     @Transactional(readOnly = true)
     public BigDecimal getNetIncome() {
-        return getTotalIncome().subtract(getTotalExpenses());
+        Totals totals = getTotals();
+        return totals.income().subtract(totals.expenses());
     }
 
     @Transactional(readOnly = true)
     public double getProfitMargin() {
-        BigDecimal income = getTotalIncome();
-        if (income.compareTo(BigDecimal.ZERO) <= 0) {
-            return 0.0;
-        }
-        return getNetIncome()
-                .divide(income, 4, RoundingMode.HALF_UP)
-                .multiply(new BigDecimal("100"))
-                .doubleValue();
+        Totals totals = getTotals();
+        return computeProfitMargin(totals.income(), totals.income().subtract(totals.expenses()));
     }
 
     @Transactional
@@ -98,18 +97,13 @@ public class FinanceService {
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary() {
-        BigDecimal income = getTotalIncome();
-        BigDecimal expenses = getTotalExpenses();
+        Totals totals = getTotals();
+        BigDecimal income = totals.income();
+        BigDecimal expenses = totals.expenses();
         BigDecimal netIncome = income.subtract(expenses);
         BigDecimal annualBudget = new BigDecimal("128000.00");
 
-        double profitMargin = 0.0;
-        if (income.compareTo(BigDecimal.ZERO) > 0) {
-            profitMargin = netIncome
-                    .divide(income, 4, RoundingMode.HALF_UP)
-                    .multiply(new BigDecimal("100"))
-                    .doubleValue();
-        }
+        double profitMargin = computeProfitMargin(income, netIncome);
 
         List<Map<String, Object>> cashFlow = new ArrayList<>();
         String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"};
@@ -141,6 +135,50 @@ public class FinanceService {
             throw new IllegalArgumentException("Transaction not found with id: " + id);
         }
         transactionRepository.deleteById(id);
+    }
+
+    private Totals getTotals() {
+        BigDecimal income = BigDecimal.ZERO;
+        BigDecimal expenses = BigDecimal.ZERO;
+        List<Object[]> rows = transactionRepository.sumAmountsByType();
+        if (rows != null) {
+            for (Object[] row : rows) {
+                if (row == null || row.length < 2 || row[0] == null) {
+                    continue;
+                }
+                String type = row[0].toString().toUpperCase();
+                BigDecimal amount = toBigDecimal(row[1]);
+                if ("INCOME".equals(type)) {
+                    income = income.add(amount);
+                } else if ("EXPENSE".equals(type)) {
+                    expenses = expenses.add(amount);
+                }
+            }
+        }
+        return new Totals(income, expenses);
+    }
+
+    private BigDecimal toBigDecimal(Object value) {
+        if (value == null) {
+            return BigDecimal.ZERO;
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        return new BigDecimal(value.toString());
+    }
+
+    private double computeProfitMargin(BigDecimal income, BigDecimal netIncome) {
+        if (income.compareTo(BigDecimal.ZERO) <= 0) {
+            return 0.0;
+        }
+        return netIncome
+                .divide(income, 4, RoundingMode.HALF_UP)
+                .multiply(new BigDecimal("100"))
+                .doubleValue();
+    }
+
+    private record Totals(BigDecimal income, BigDecimal expenses) {
     }
 
     private TransactionResponse mapToResponse(Transaction t) {

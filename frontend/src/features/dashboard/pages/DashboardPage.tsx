@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Plus, Users, UserCheck, Briefcase, Award, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { useDashboardStats } from '../hooks'
@@ -60,21 +60,22 @@ export const DashboardPage: React.FC = () => {
   const hybridCount = stats?.byWorkMode?.HYBRID ?? 0
   const hasWorkModeData = onSiteCount + remoteCount + hybridCount > 0
 
-  const distributionData = hasWorkModeData
-    ? [
-        { name: 'On-Site', value: onSiteCount, color: '#10B981' },
-        { name: 'Remote', value: remoteCount, color: '#6366F1' },
-        { name: 'Hybrid', value: hybridCount, color: '#F59E0B' },
-      ].filter((item) => item.value > 0)
-    : undefined
+  const distributionData = useMemo(() => {
+    if (!hasWorkModeData) return undefined
+    return [
+      { name: 'On-Site', value: onSiteCount, color: '#10B981' },
+      { name: 'Remote', value: remoteCount, color: '#6366F1' },
+      { name: 'Hybrid', value: hybridCount, color: '#F59E0B' },
+    ].filter((item) => item.value > 0)
+  }, [hasWorkModeData, onSiteCount, remoteCount, hybridCount])
 
   return (
     <div className="space-y-6 md:space-y-8">
       {/* Executive Welcome Banner */}
       <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-1 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs text-xs font-bold text-indigo-100 mb-3 border border-white/20">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-indigo-100 mb-3 border border-white/20">
               <Sparkles size={13} className="text-amber-300" />
               <span>Enterprise CRM Active</span>
             </div>
@@ -98,9 +99,15 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Ambient background decoration */}
-        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-        <div className="absolute right-40 -bottom-20 w-80 h-80 rounded-full bg-violet-400/20 blur-3xl pointer-events-none" />
+        {/* Ambient background decoration (pre-softened radial gradients) */}
+        <div
+          className="absolute -right-16 -top-16 w-64 h-64 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.16) 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute right-40 -bottom-20 w-80 h-80 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(167,139,250,0.24) 0%, transparent 70%)' }}
+        />
       </div>
 
       {/* Stat Cards Grid */}

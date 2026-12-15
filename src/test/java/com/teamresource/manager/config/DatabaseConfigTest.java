@@ -20,6 +20,8 @@ class DatabaseConfigTest {
         assertEquals("myuser", config.getUsername());
         assertEquals("mypassword", config.getPassword());
         assertEquals("org.postgresql.Driver", config.getDriverClassName());
+
+        new DatabaseConfig().applyPoolTuning(config);
         assertEquals(6, config.getMaximumPoolSize());
         assertEquals(1800000L, config.getMaxLifetime());
     }

@@ -102,8 +102,11 @@ export const RoiCalculatorSection: React.FC = () => {
 
           {/* Results Area (6 cols) */}
           <div className="lg:col-span-6 bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-950 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-indigo-800/50">
-            {/* Background Glow */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 blur-[90px] rounded-full pointer-events-none" />
+            {/* Pre-softened Background Glow */}
+            <div
+              className="absolute top-0 right-0 w-72 h-72 rounded-full pointer-events-none"
+              style={{ background: 'radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, transparent 70%)' }}
+            />
 
             <div className="relative z-10 space-y-6">
               <div className="flex items-center justify-between">

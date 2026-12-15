@@ -6,36 +6,36 @@ interface FaqItem {
   answer: string
 }
 
+const FAQS: FaqItem[] = [
+  {
+    question: 'How does TRM differ from standard CRMs like Salesforce and HubSpot?',
+    answer:
+      'Traditional CRMs (Salesforce, HubSpot) focus exclusively on lead acquisition and sales funnel tracking, completely ignoring delivery capacity, talent performance, and operational burn. TRM unites resource capacity (360° employee intelligence), sprint delivery (Kanban boards), and financial balance sheets in one fast, lightweight system.',
+  },
+  {
+    question: 'How fast can our team migrate from Excel or Google Sheets?',
+    answer:
+      'Migration takes less than 3 minutes. TRM provides built-in CSV importing and automated data mapping. You can import your entire employee directory, project tasks, and historical transaction logs without paying tens of thousands to specialized enterprise consultants.',
+  },
+  {
+    question: 'How is data security, isolation, and access control handled?',
+    answer:
+      'TRM is built on enterprise-grade Spring Security 6 with stateless JWT authentication, BCrypt password hashing, and Flyway versioned migrations. All cloud endpoints are HTTPS-enforced, with database migrations fully auditable and zero credential exposure.',
+  },
+  {
+    question: 'Can TRM be hosted on our private cloud or on-premise infrastructure?',
+    answer:
+      'Yes. We provide production-ready Docker containers and Docker Compose configurations. You can run TRM on Render, AWS ECS, GCP Cloud Run, or your self-managed Kubernetes clusters with full data sovereignty.',
+  },
+  {
+    question: 'Does TRM support dark mode and keyboard shortcuts?',
+    answer:
+      'Yes! TRM includes first-class dark mode support and a global Command Palette (Cmd/Ctrl + K) inspired by Linear and Attio, allowing power users to navigate, search, and execute actions with sub-10ms response times.',
+  },
+]
+
 export const FaqSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
-
-  const faqs: FaqItem[] = [
-    {
-      question: 'How does TRM differ from standard CRMs like Salesforce and HubSpot?',
-      answer:
-        'Traditional CRMs (Salesforce, HubSpot) focus exclusively on lead acquisition and sales funnel tracking, completely ignoring delivery capacity, talent performance, and operational burn. TRM unites resource capacity (360° employee intelligence), sprint delivery (Kanban boards), and financial balance sheets in one fast, lightweight system.',
-    },
-    {
-      question: 'How fast can our team migrate from Excel or Google Sheets?',
-      answer:
-        'Migration takes less than 3 minutes. TRM provides built-in CSV importing and automated data mapping. You can import your entire employee directory, project tasks, and historical transaction logs without paying tens of thousands to specialized enterprise consultants.',
-    },
-    {
-      question: 'How is data security, isolation, and access control handled?',
-      answer:
-        'TRM is built on enterprise-grade Spring Security 6 with stateless JWT authentication, BCrypt password hashing, and Flyway versioned migrations. All cloud endpoints are HTTPS-enforced, with database migrations fully auditable and zero credential exposure.',
-    },
-    {
-      question: 'Can TRM be hosted on our private cloud or on-premise infrastructure?',
-      answer:
-        'Yes. We provide production-ready Docker containers and Docker Compose configurations. You can run TRM on Render, AWS ECS, GCP Cloud Run, or your self-managed Kubernetes clusters with full data sovereignty.',
-    },
-    {
-      question: 'Does TRM support dark mode and keyboard shortcuts?',
-      answer:
-        'Yes! TRM includes first-class dark mode support and a global Command Palette (Cmd/Ctrl + K) inspired by Linear and Attio, allowing power users to navigate, search, and execute actions with sub-10ms response times.',
-    },
-  ]
 
   const toggleFaq = (idx: number) => {
     setOpenIndex(openIndex === idx ? null : idx)
@@ -60,7 +60,7 @@ export const FaqSection: React.FC = () => {
 
         {/* Accordion list */}
         <div className="space-y-4">
-          {faqs.map((faq, index) => {
+          {FAQS.map((faq, index) => {
             const isOpen = openIndex === index
             return (
               <div
@@ -82,7 +82,7 @@ export const FaqSection: React.FC = () => {
                 </button>
 
                 {isOpen && (
-                  <div className="px-6 pb-6 text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-800/80 pt-4 animate-in fade-in duration-200">
+                  <div className="px-6 pb-6 text-sm sm:text-base text-gray-600 dark:text-slate-300 leading-relaxed border-t border-gray-100 dark:border-slate-800/80 pt-4">
                     {faq.answer}
                   </div>
                 )}

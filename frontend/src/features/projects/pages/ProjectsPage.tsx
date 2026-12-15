@@ -27,6 +27,8 @@ import { Spinner } from '@/components/ui/Spinner'
 import { StatCard } from '@/components/ui/StatCard'
 import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage } from '@/lib/axios'
+import { useDebounce } from '@/hooks/useDebounce'
+import { formatCurrency } from '@/lib/format'
 
 export const ProjectsPage: React.FC = () => {
   const { token } = useAuthStore()
@@ -41,14 +43,17 @@ export const ProjectsPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'kanban' | 'grid'>('kanban')
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
+  const debouncedSearch = useDebounce(searchQuery, 250)
 
   // Filtered projects
   const filteredProjects = useMemo(() => {
+    const q = debouncedSearch.toLowerCase()
     return projects.filter((project) => {
       const matchesSearch =
-        project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        !q ||
+        project.title.toLowerCase().includes(q) ||
         (project.description &&
-          project.description.toLowerCase().includes(searchQuery.toLowerCase()))
+          project.description.toLowerCase().includes(q))
 
       const normalizedStatus =
         project.status === 'To Do' || project.status === 'TODO'
@@ -62,7 +67,7 @@ export const ProjectsPage: React.FC = () => {
 
       return matchesSearch && matchesStatus
     })
-  }, [projects, searchQuery, statusFilter])
+  }, [projects, debouncedSearch, statusFilter])
 
   // Summary KPIs
   const stats = useMemo(() => {
@@ -75,11 +80,7 @@ export const ProjectsPage: React.FC = () => {
     ).length
     const totalBudget = projects.reduce((acc, p) => acc + (p.budget ?? 0), 0)
 
-    const formattedBudget = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(totalBudget)
+    const formattedBudget = formatCurrency(totalBudget)
 
     return { total, inProgress, done, formattedBudget }
   }, [projects])
@@ -156,7 +157,7 @@ export const ProjectsPage: React.FC = () => {
               onClick={() => setViewMode('kanban')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 viewMode === 'kanban'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -168,7 +169,7 @@ export const ProjectsPage: React.FC = () => {
               onClick={() => setViewMode('grid')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 viewMode === 'grid'
-                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
@@ -221,7 +222,7 @@ export const ProjectsPage: React.FC = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
         <div className="relative w-full sm:w-80">
           <Search
             size={16}

@@ -27,30 +27,6 @@
   }
 }
 
-@keyframes auroraDrift {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    transform: translate3d(38px, -28px, 0) scale(1.08) rotate(8deg);
-  }
-  66% {
-    transform: translate3d(-26px, 24px, 0) scale(0.95) rotate(-6deg);
-  }
-}
-
-@keyframes auroraDriftReverse {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    transform: translate3d(-34px, 30px, 0) scale(1.06) rotate(-10deg);
-  }
-  66% {
-    transform: translate3d(28px, -22px, 0) scale(0.94) rotate(7deg);
-  }
-}
-
 @keyframes floatBob {
   0%, 100% {
     transform: translate3d(0, 0, 0);
@@ -101,14 +77,6 @@
 }
 
 @layer utilities {
-  .animate-aurora {
-    animation: auroraDrift 16s ease-in-out infinite;
-  }
-
-  .animate-aurora-reverse {
-    animation: auroraDriftReverse 20s ease-in-out infinite;
-  }
-
   .animate-float-slow {
     animation: floatBob 6s ease-in-out infinite;
   }
@@ -169,8 +137,6 @@
     scroll-behavior: auto;
   }
 
-  .animate-aurora,
-  .animate-aurora-reverse,
   .animate-float-slow,
   .animate-marquee,
   .animate-panel-enter,

@@ -31,7 +31,7 @@ export const AppDrawerLogo: React.FC<AppDrawerLogoProps> = ({
         viewBox="0 0 24 24"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full drop-shadow-xs"
+        className="w-full h-full drop-shadow-sm"
       >
         {/* Top-Left Tile: Core CRM / Talent (Indigo accent) */}
         <rect
@@ -88,7 +88,7 @@ export const AppDrawerLogo: React.FC<AppDrawerLogoProps> = ({
       </svg>
 
       {/* Tiny live pulsing notification pip on top right */}
-      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-pink-400 border border-white dark:border-slate-800 animate-pulse shadow-xs" />
+      <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-pink-400 border border-white dark:border-slate-800 animate-pulse shadow-sm" />
     </div>
   )
 }

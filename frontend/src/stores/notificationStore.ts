@@ -9,7 +9,6 @@ export interface Notification {
   message: string
   timestamp: Date
   read: boolean
-  icon?: string
 }
 
 interface NotificationState {
@@ -17,22 +16,14 @@ interface NotificationState {
   isOpen: boolean
   unreadCount: number
 
-  // Actions
   toggle: () => void
-  open: () => void
   close: () => void
-  addNotification: (n: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void
   markAsRead: (id: string) => void
   markAllAsRead: () => void
   removeNotification: (id: string) => void
   clearAll: () => void
 }
 
-const MAX_NOTIFICATIONS = 50
-
-let counter = 0
-
-// Seed some initial notifications so the bell icon shows activity
 const seedNotifications: Notification[] = [
   {
     id: 'seed-1',
@@ -82,25 +73,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   unreadCount: seedNotifications.filter((n) => !n.read).length,
 
   toggle: () => set((s) => ({ isOpen: !s.isOpen })),
-  open: () => set({ isOpen: true }),
   close: () => set({ isOpen: false }),
-
-  addNotification: (n) => {
-    counter += 1
-    const notification: Notification = {
-      ...n,
-      id: `notif-${Date.now()}-${counter}`,
-      timestamp: new Date(),
-      read: false,
-    }
-    set((s) => {
-      const nextNotifications = [notification, ...s.notifications].slice(0, MAX_NOTIFICATIONS)
-      return {
-        notifications: nextNotifications,
-        unreadCount: nextNotifications.filter((item) => !item.read).length,
-      }
-    })
-  },
 
   markAsRead: (id) => {
     const { notifications } = get()

@@ -1,17 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getEmployees,
-  getEmployeeById,
   createEmployee,
   updateEmployee,
   deleteEmployee,
 } from './api'
-import { DEMO_EMPLOYEES, getDemoEmployeesPage } from './demoData'
+import { getDemoEmployeesPage } from './demoData'
 import type { EmployeeRequest, EmployeeFilters } from './types'
 import { useAuthStore } from '@/features/auth/store'
 import { isDemoSessionToken } from '@/lib/axios'
 
-export const EMPLOYEES_QUERY_KEY = ['employees']
+const EMPLOYEES_QUERY_KEY = ['employees']
 
 export function useEmployees(filters?: EmployeeFilters) {
   const token = useAuthStore((s) => s.token)
@@ -21,17 +20,6 @@ export function useEmployees(filters?: EmployeeFilters) {
     queryFn: () => getEmployees(filters),
     enabled: Boolean(token) && !isDemo,
     placeholderData: isDemo ? () => getDemoEmployeesPage(filters) : undefined,
-  })
-}
-
-export function useEmployee(id: number) {
-  const token = useAuthStore((s) => s.token)
-  const isDemo = isDemoSessionToken(token)
-  return useQuery({
-    queryKey: [...EMPLOYEES_QUERY_KEY, id],
-    queryFn: () => getEmployeeById(id),
-    enabled: Boolean(id) && Boolean(token) && !isDemo,
-    placeholderData: isDemo ? DEMO_EMPLOYEES.find((e) => e.id === id) : undefined,
   })
 }
 

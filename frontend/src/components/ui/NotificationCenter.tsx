@@ -26,17 +26,15 @@ function timeAgo(date: Date): string {
 }
 
 export const NotificationCenter: React.FC = () => {
-  const {
-    notifications,
-    isOpen,
-    unreadCount,
-    toggle,
-    close,
-    markAsRead,
-    markAllAsRead,
-    removeNotification,
-    clearAll,
-  } = useNotificationStore()
+  const notifications = useNotificationStore((s) => s.notifications)
+  const isOpen = useNotificationStore((s) => s.isOpen)
+  const unreadCount = useNotificationStore((s) => s.unreadCount)
+  const toggle = useNotificationStore((s) => s.toggle)
+  const close = useNotificationStore((s) => s.close)
+  const markAsRead = useNotificationStore((s) => s.markAsRead)
+  const markAllAsRead = useNotificationStore((s) => s.markAllAsRead)
+  const removeNotification = useNotificationStore((s) => s.removeNotification)
+  const clearAll = useNotificationStore((s) => s.clearAll)
 
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -61,7 +59,7 @@ export const NotificationCenter: React.FC = () => {
       >
         <Bell size={20} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none shadow-md ring-2 ring-white dark:ring-slate-800 animate-in zoom-in duration-150">
+          <span className="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none shadow-md ring-2 ring-white dark:ring-slate-800">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -69,7 +67,7 @@ export const NotificationCenter: React.FC = () => {
 
       {/* Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-700 z-50 animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden">
+        <div className="absolute right-0 top-12 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-100 dark:border-slate-700 z-50 animate-panel-enter overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-slate-700">
             <div className="flex items-center gap-2">

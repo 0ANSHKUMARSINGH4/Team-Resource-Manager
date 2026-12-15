@@ -1,7 +1,7 @@
 package com.teamresource.manager.ui;
 
 import com.teamresource.manager.config.SecurityService;
-import com.teamresource.manager.entity.Employee;
+import com.teamresource.manager.employee.dto.EmployeeResponse;
 import com.teamresource.manager.entity.Project;
 import com.teamresource.manager.entity.Transaction;
 import com.teamresource.manager.service.EmployeeService;
@@ -29,6 +29,7 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.dom.ThemeList;
 import com.vaadin.flow.theme.lumo.Lumo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.List;
@@ -178,11 +179,10 @@ public class MainLayout extends AppLayout {
         // 2. Employees (if service available and query not empty)
         if (!q.isEmpty() && employeeService != null) {
             try {
-                List<Employee> emps = employeeService.findAll(query, "");
-                int count = 0;
-                for (Employee emp : emps) {
-                    if (count++ >= 4)
-                        break;
+                List<EmployeeResponse> emps = employeeService
+                        .getEmployees(query.trim(), null, null, PageRequest.of(0, 4))
+                        .getContent();
+                for (EmployeeResponse emp : emps) {
                     hasResults = true;
                     String label = emp.getName() + " (" + (emp.getDepartment() != null ? emp.getDepartment() : "Staff")
                             + ")";
@@ -197,18 +197,13 @@ public class MainLayout extends AppLayout {
         // 3. Projects (if service available and query not empty)
         if (!q.isEmpty() && projectService != null) {
             try {
-                List<Project> projs = projectService.findAll();
-                int count = 0;
+                List<Project> projs = projectService.searchProjects(query.trim(), PageRequest.of(0, 4));
                 for (Project proj : projs) {
-                    if (proj.getTitle() != null && proj.getTitle().toLowerCase().contains(q)) {
-                        if (count++ >= 4)
-                            break;
-                        hasResults = true;
-                        String label = proj.getTitle() + " [" + proj.getStatus() + "]";
-                        menu.addItem(createItemComponent(VaadinIcon.TASKS, label, "Project"), e -> {
-                            getUI().ifPresent(ui -> ui.navigate(ProjectView.class));
-                        });
-                    }
+                    hasResults = true;
+                    String label = proj.getTitle() + " [" + proj.getStatus() + "]";
+                    menu.addItem(createItemComponent(VaadinIcon.TASKS, label, "Project"), e -> {
+                        getUI().ifPresent(ui -> ui.navigate(ProjectView.class));
+                    });
                 }
             } catch (Exception ignored) {
             }
@@ -217,19 +212,14 @@ public class MainLayout extends AppLayout {
         // 4. Finance (if service available and query not empty)
         if (!q.isEmpty() && financeService != null) {
             try {
-                List<Transaction> txs = financeService.findAll();
-                int count = 0;
+                List<Transaction> txs = financeService.searchTransactions(query.trim(), PageRequest.of(0, 4));
                 for (Transaction tx : txs) {
-                    if (tx.getDescription() != null && tx.getDescription().toLowerCase().contains(q)) {
-                        if (count++ >= 4)
-                            break;
-                        hasResults = true;
-                        String amountStr = tx.getAmount() != null ? "$" + tx.getAmount() : "";
-                        String label = tx.getDescription() + " (" + amountStr + ")";
-                        menu.addItem(createItemComponent(VaadinIcon.MONEY, label, "Finance"), e -> {
-                            getUI().ifPresent(ui -> ui.navigate(FinanceView.class));
-                        });
-                    }
+                    hasResults = true;
+                    String amountStr = tx.getAmount() != null ? "$" + tx.getAmount() : "";
+                    String label = tx.getDescription() + " (" + amountStr + ")";
+                    menu.addItem(createItemComponent(VaadinIcon.MONEY, label, "Finance"), e -> {
+                        getUI().ifPresent(ui -> ui.navigate(FinanceView.class));
+                    });
                 }
             } catch (Exception ignored) {
             }
@@ -285,7 +275,10 @@ public class MainLayout extends AppLayout {
             getUI().ifPresent(ui -> ui.navigate(CalendarView.class));
         } else if (q.contains("set")) {
             getUI().ifPresent(ui -> ui.navigate(SettingsView.class));
-        } else if (employeeService != null && !employeeService.findAll(query, "").isEmpty()) {
+        } else if (employeeService != null && !employeeService
+                .getEmployees(query, null, null, PageRequest.of(0, 1))
+                .getContent()
+                .isEmpty()) {
             getUI().ifPresent(ui -> ui.navigate(EmployeeView.class));
         } else {
             getUI().ifPresent(ui -> ui.navigate(EmployeeView.class));

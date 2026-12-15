@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import {
   Users,
   Briefcase,
@@ -11,14 +11,15 @@ import {
   Filter,
   Check,
   ChevronRight,
+  type LucideIcon,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-interface TourTab {
+interface TourTabStatic {
   id: string
   name: string
   subtitle: string
-  icon: React.ReactNode
+  icon: LucideIcon
   tagline: string
   bulletPoints: string[]
   stats: { label: string; value: string; delta: string }[]
@@ -44,6 +45,102 @@ interface TourTask {
   due: string
 }
 
+const INITIAL_TASKS: TourTask[] = [
+  { id: '1', title: 'Multi-tenant RBAC spec', column: 'todo', priority: 'High Priority', assignee: 'SC', due: 'Nov 22' },
+  { id: '2', title: 'Kanban DnD Drag Engine', column: 'in_progress', priority: 'Active Sprint', assignee: 'JD', due: 'Nov 20' },
+  { id: '3', title: 'Spring Boot 4 JWT Layer', column: 'done', priority: 'Shipped', assignee: 'MV', due: 'Shipped' },
+]
+
+const SAMPLE_TALENT_LIST: TourTalent[] = [
+  { id: '1', name: 'Sarah Connor', dept: 'Engineering', role: 'Staff Backend Architect', mode: 'Remote', score: '98%', status: 'Permanent', email: 'sarah.c@trm.com' },
+  { id: '2', name: 'Marcus Vance', dept: 'Product Design', role: 'Lead UI/UX Designer', mode: 'Hybrid', score: '95%', status: 'Permanent', email: 'marcus.v@trm.com' },
+  { id: '3', name: 'Elena Rostova', dept: 'DevOps & Cloud', role: 'Site Reliability Engineer', mode: 'Remote', score: '92%', status: 'Contract', email: 'elena.r@trm.com' },
+  { id: '4', name: 'David Kalu', dept: 'Finance & RevOps', role: 'Financial Controller', mode: 'On-site', score: '99%', status: 'Permanent', email: 'david.k@trm.com' },
+]
+
+const QUICK_COMMANDS = [
+  { label: 'Create New Employee Record', shortcut: 'N E', category: 'Action' },
+  { label: 'Open Kanban Delivery Board', shortcut: 'G K', category: 'Navigation' },
+  { label: 'Download Talent Directory CSV', shortcut: 'E C', category: 'Export' },
+  { label: 'Toggle Dark / Light Theme', shortcut: 'T M', category: 'System' },
+  { label: 'Inspect Financial Ledger', shortcut: 'G F', category: 'Navigation' },
+]
+
+const TOUR_TABS: TourTabStatic[] = [
+  {
+    id: 'talent',
+    name: 'Talent 360 Hub',
+    subtitle: 'Employee & Resource Intelligence',
+    icon: Users,
+    tagline: 'Complete Visibility Over Team Capacity & Performance',
+    bulletPoints: [
+      'Instant search by name, role, department, and employment type',
+      'Performance discipline index (0–100%) tracking consistency over quarters',
+      'Work mode tracking (Remote, Hybrid, On-site) for distributed teams',
+      '360° slide-over profile drawer with audit history and manager logs',
+    ],
+    stats: [
+      { label: 'Active Talent', value: '142 Members', delta: '+12% this quarter' },
+      { label: 'Avg Discipline', value: '94.8%', delta: '+3.2 pts' },
+      { label: 'Capacity Utilization', value: '88%', delta: 'Optimal zone' },
+    ],
+  },
+  {
+    id: 'kanban',
+    name: 'Agile Delivery',
+    subtitle: 'Interactive Kanban & Sprints',
+    icon: Briefcase,
+    tagline: 'Move from Backlog to Shipped with Zero Friction',
+    bulletPoints: [
+      'Interactive stage transitions across Todo, In Progress, and Done',
+      'Visual priority indicators (Urgent, High, Medium, Low) and deadline badges',
+      'Direct employee allocation with avatar badges and workload caps',
+      'Milestone link to sprint deliverables and client commitments',
+    ],
+    stats: [
+      { label: 'Sprint Velocity', value: '48 Pts/wk', delta: '+18% vs last sprint' },
+      { label: 'On-Time Delivery', value: '96.4%', delta: 'Top 5% quartile' },
+      { label: 'Blockers Resolved', value: '< 2.4 hrs', delta: '-40% wait time' },
+    ],
+  },
+  {
+    id: 'finance',
+    name: 'Financial Ledger',
+    subtitle: 'Real-time Cashflow & Margins',
+    icon: Wallet,
+    tagline: 'Connect Project Progress Directly to the Balance Sheet',
+    bulletPoints: [
+      'Double-entry transaction logging for revenue and operational burn',
+      'Live gross margin and net runway calculations updated per entry',
+      'Expense categorization (Payroll, Infrastructure, Software, Client Travel)',
+      'Visual cashflow trend line predicting month-end runway',
+    ],
+    stats: [
+      { label: 'Monthly Revenue', value: '$84.2k', delta: '+22.4% MoM' },
+      { label: 'Gross Margin', value: '73.4%', delta: '+4.1% efficiency' },
+      { label: 'Current Runway', value: '18.4 Mos', delta: 'Healthy balance' },
+    ],
+  },
+  {
+    id: 'command',
+    name: 'Command Menu (⌘K)',
+    subtitle: 'Zero-Latency Keyboard UX',
+    icon: Command,
+    tagline: 'Navigate Everything at the Speed of Thought',
+    bulletPoints: [
+      'Global shortcut Cmd/Ctrl + K accessible anywhere in the app',
+      'Fuzzy search across employees, sprint items, client projects, and invoices',
+      'Quick actions: Add Employee, Create Project Card, Log Expense in 2 keystrokes',
+      'Recent items history and smart recommendations based on role',
+    ],
+    stats: [
+      { label: 'Nav Speed', value: '< 8ms', delta: 'Instant client cache' },
+      { label: 'Clicks Saved', value: '72%', delta: 'Keyboard-first workflow' },
+      { label: 'Adoption Rate', value: '89%', delta: 'Team-wide preference' },
+    ],
+  },
+]
+
 export const InteractiveProductTour: React.FC = () => {
   const [activeTab, setActiveTab] = useState<string>('talent')
 
@@ -52,11 +149,7 @@ export const InteractiveProductTour: React.FC = () => {
   const [selectedTalent, setSelectedTalent] = useState<TourTalent | null>(null)
 
   // Interactive state for Kanban Tab
-  const [tasks, setTasks] = useState<TourTask[]>([
-    { id: '1', title: 'Multi-tenant RBAC spec', column: 'todo', priority: 'High Priority', assignee: 'SC', due: 'Nov 22' },
-    { id: '2', title: 'Kanban DnD Drag Engine', column: 'in_progress', priority: 'Active Sprint', assignee: 'JD', due: 'Nov 20' },
-    { id: '3', title: 'Spring Boot 4 JWT Layer', column: 'done', priority: 'Shipped', assignee: 'MV', due: 'Shipped' },
-  ])
+  const [tasks, setTasks] = useState<TourTask[]>(INITIAL_TASKS)
 
   // Interactive state for Finance Tab
   const [monthlyRevenue, setMonthlyRevenue] = useState(84200)
@@ -65,82 +158,20 @@ export const InteractiveProductTour: React.FC = () => {
   // Interactive state for Command Tab
   const [commandInput, setCommandInput] = useState('')
 
-  const tabs: TourTab[] = [
-    {
-      id: 'talent',
-      name: 'Talent 360 Hub',
-      subtitle: 'Employee & Resource Intelligence',
-      icon: <Users size={18} />,
-      tagline: 'Complete Visibility Over Team Capacity & Performance',
-      bulletPoints: [
-        'Instant search by name, role, department, and employment type',
-        'Performance discipline index (0–100%) tracking consistency over quarters',
-        'Work mode tracking (Remote, Hybrid, On-site) for distributed teams',
-        '360° slide-over profile drawer with audit history and manager logs',
-      ],
-      stats: [
-        { label: 'Active Talent', value: '142 Members', delta: '+12% this quarter' },
-        { label: 'Avg Discipline', value: '94.8%', delta: '+3.2 pts' },
-        { label: 'Capacity Utilization', value: '88%', delta: 'Optimal zone' },
-      ],
-    },
-    {
-      id: 'kanban',
-      name: 'Agile Delivery',
-      subtitle: 'Interactive Kanban & Sprints',
-      icon: <Briefcase size={18} />,
-      tagline: 'Move from Backlog to Shipped with Zero Friction',
-      bulletPoints: [
-        'Interactive stage transitions across Todo, In Progress, and Done',
-        'Visual priority indicators (Urgent, High, Medium, Low) and deadline badges',
-        'Direct employee allocation with avatar badges and workload caps',
-        'Milestone link to sprint deliverables and client commitments',
-      ],
-      stats: [
-        { label: 'Sprint Velocity', value: '48 Pts/wk', delta: '+18% vs last sprint' },
-        { label: 'On-Time Delivery', value: '96.4%', delta: 'Top 5% quartile' },
-        { label: 'Blockers Resolved', value: '< 2.4 hrs', delta: '-40% wait time' },
-      ],
-    },
-    {
-      id: 'finance',
-      name: 'Financial Ledger',
-      subtitle: 'Real-time Cashflow & Margins',
-      icon: <Wallet size={18} />,
-      tagline: 'Connect Project Progress Directly to the Balance Sheet',
-      bulletPoints: [
-        'Double-entry transaction logging for revenue and operational burn',
-        'Live gross margin and net runway calculations updated per entry',
-        'Expense categorization (Payroll, Infrastructure, Software, Client Travel)',
-        'Visual cashflow trend line predicting month-end runway',
-      ],
+  const grossMargin = (((monthlyRevenue - monthlyBurn) / (monthlyRevenue || 1)) * 100).toFixed(1)
+
+  const currentTab = useMemo(() => {
+    const base = TOUR_TABS.find((t) => t.id === activeTab) || TOUR_TABS[0]
+    if (base.id !== 'finance') return base
+    return {
+      ...base,
       stats: [
         { label: 'Monthly Revenue', value: `$${(monthlyRevenue / 1000).toFixed(1)}k`, delta: '+22.4% MoM' },
-        { label: 'Gross Margin', value: `${(((monthlyRevenue - monthlyBurn) / (monthlyRevenue || 1)) * 100).toFixed(1)}%`, delta: '+4.1% efficiency' },
+        { label: 'Gross Margin', value: `${grossMargin}%`, delta: '+4.1% efficiency' },
         { label: 'Current Runway', value: '18.4 Mos', delta: 'Healthy balance' },
       ],
-    },
-    {
-      id: 'command',
-      name: 'Command Menu (⌘K)',
-      subtitle: 'Zero-Latency Keyboard UX',
-      icon: <Command size={18} />,
-      tagline: 'Navigate Everything at the Speed of Thought',
-      bulletPoints: [
-        'Global shortcut Cmd/Ctrl + K accessible anywhere in the app',
-        'Fuzzy search across employees, sprint items, client projects, and invoices',
-        'Quick actions: Add Employee, Create Project Card, Log Expense in 2 keystrokes',
-        'Recent items history and smart recommendations based on role',
-      ],
-      stats: [
-        { label: 'Nav Speed', value: '< 8ms', delta: 'Instant client cache' },
-        { label: 'Clicks Saved', value: '72%', delta: 'Keyboard-first workflow' },
-        { label: 'Adoption Rate', value: '89%', delta: 'Team-wide preference' },
-      ],
-    },
-  ]
-
-  const currentTab = tabs.find((t) => t.id === activeTab) || tabs[0]
+    }
+  }, [activeTab, monthlyRevenue, grossMargin])
 
   const moveTask = (taskId: string) => {
     setTasks((prev) =>
@@ -153,29 +184,34 @@ export const InteractiveProductTour: React.FC = () => {
     )
   }
 
-  const sampleTalentList: TourTalent[] = [
-    { id: '1', name: 'Sarah Connor', dept: 'Engineering', role: 'Staff Backend Architect', mode: 'Remote', score: '98%', status: 'Permanent', email: 'sarah.c@trm.com' },
-    { id: '2', name: 'Marcus Vance', dept: 'Product Design', role: 'Lead UI/UX Designer', mode: 'Hybrid', score: '95%', status: 'Permanent', email: 'marcus.v@trm.com' },
-    { id: '3', name: 'Elena Rostova', dept: 'DevOps & Cloud', role: 'Site Reliability Engineer', mode: 'Remote', score: '92%', status: 'Contract', email: 'elena.r@trm.com' },
-    { id: '4', name: 'David Kalu', dept: 'Finance & RevOps', role: 'Financial Controller', mode: 'On-site', score: '99%', status: 'Permanent', email: 'david.k@trm.com' },
-  ]
+  const filteredTalent = useMemo(() => {
+    const q = talentQuery.toLowerCase()
+    if (!q) return SAMPLE_TALENT_LIST
+    return SAMPLE_TALENT_LIST.filter(
+      (e) =>
+        e.name.toLowerCase().includes(q) ||
+        e.dept.toLowerCase().includes(q) ||
+        e.role.toLowerCase().includes(q)
+    )
+  }, [talentQuery])
 
-  const filteredTalent = sampleTalentList.filter(
-    (e) =>
-      e.name.toLowerCase().includes(talentQuery.toLowerCase()) ||
-      e.dept.toLowerCase().includes(talentQuery.toLowerCase()) ||
-      e.role.toLowerCase().includes(talentQuery.toLowerCase())
-  )
+  const quickCommands = useMemo(() => {
+    const q = commandInput.toLowerCase()
+    if (!q) return QUICK_COMMANDS
+    return QUICK_COMMANDS.filter((c) => c.label.toLowerCase().includes(q))
+  }, [commandInput])
 
-  const quickCommands = [
-    { label: 'Create New Employee Record', shortcut: 'N E', category: 'Action' },
-    { label: 'Open Kanban Delivery Board', shortcut: 'G K', category: 'Navigation' },
-    { label: 'Download Talent Directory CSV', shortcut: 'E C', category: 'Export' },
-    { label: 'Toggle Dark / Light Theme', shortcut: 'T M', category: 'System' },
-    { label: 'Inspect Financial Ledger', shortcut: 'G F', category: 'Navigation' },
-  ].filter((c) => c.label.toLowerCase().includes(commandInput.toLowerCase()))
-
-  const grossMargin = (((monthlyRevenue - monthlyBurn) / (monthlyRevenue || 1)) * 100).toFixed(1)
+  const tasksByColumn = useMemo(() => {
+    const grouped: Record<'todo' | 'in_progress' | 'done', TourTask[]> = {
+      todo: [],
+      in_progress: [],
+      done: [],
+    }
+    for (const task of tasks) {
+      grouped[task.column].push(task)
+    }
+    return grouped
+  }, [tasks])
 
   return (
     <section id="tour" className="py-24 bg-gradient-to-b from-white via-indigo-50/20 to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-900 transition-colors">
@@ -196,8 +232,9 @@ export const InteractiveProductTour: React.FC = () => {
 
         {/* Tab Navigation Pill Bar */}
         <div className="flex flex-wrap items-center justify-center gap-2 p-1.5 max-w-2xl mx-auto bg-gray-100/80 dark:bg-slate-800/80 rounded-2xl border border-gray-200 dark:border-slate-700 mb-12 shadow-inner">
-          {tabs.map((tab) => {
+          {TOUR_TABS.map((tab) => {
             const isActive = tab.id === activeTab
+            const TabIcon = tab.icon
             return (
               <button
                 key={tab.id}
@@ -209,7 +246,7 @@ export const InteractiveProductTour: React.FC = () => {
                 }`}
               >
                 <span className={isActive ? 'text-primary dark:text-indigo-400' : 'text-gray-400'}>
-                  {tab.icon}
+                  <TabIcon size={18} />
                 </span>
                 <span>{tab.name}</span>
               </button>
@@ -244,7 +281,7 @@ export const InteractiveProductTour: React.FC = () => {
             {/* Impact Metric Chips */}
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-gray-200 dark:border-slate-800">
               {currentTab.stats.map((stat, i) => (
-                <div key={i} className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-gray-100 dark:border-slate-800 shadow-2xs">
+                <div key={i} className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-gray-100 dark:border-slate-800 shadow-sm">
                   <div className="text-[11px] text-gray-400 font-medium truncate">{stat.label}</div>
                   <div className="text-base font-black text-gray-900 dark:text-white mt-0.5">{stat.value}</div>
                   <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 truncate">
@@ -316,7 +353,7 @@ export const InteractiveProductTour: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow-xs">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-violet-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">
                             {emp.name.split(' ').map((n) => n[0]).join('')}
                           </div>
                           <div>
@@ -343,7 +380,7 @@ export const InteractiveProductTour: React.FC = () => {
 
                 {/* Simulated Mini Slide-Over Profile Drawer */}
                 {selectedTalent && (
-                  <div className="p-3.5 bg-indigo-50/70 dark:bg-slate-800/80 rounded-2xl border border-primary/30 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                  <div className="p-3.5 bg-indigo-50/70 dark:bg-slate-800/80 rounded-2xl border border-primary/30 animate-panel-enter">
                     <div className="flex items-center justify-between text-xs font-bold text-primary dark:text-indigo-400 mb-1">
                       <span>360° Profile Preview: {selectedTalent.name}</span>
                       <button onClick={() => setSelectedTalent(null)} className="text-gray-400 hover:text-gray-600">✕</button>
@@ -381,12 +418,12 @@ export const InteractiveProductTour: React.FC = () => {
                     <div className="flex items-center justify-between font-bold text-gray-600 dark:text-slate-400 mb-2 pb-1 border-b border-gray-200 dark:border-slate-700">
                       <span>To Do</span>
                       <span className="w-4 h-4 rounded-full bg-gray-200 dark:bg-slate-700 text-center text-[10px]">
-                        {tasks.filter((t) => t.column === 'todo').length}
+                        {tasksByColumn.todo.length}
                       </span>
                     </div>
                     <div className="space-y-2">
-                      {tasks.filter((t) => t.column === 'todo').map((task) => (
-                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-xs">
+                      {tasksByColumn.todo.map((task) => (
+                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm">
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400">
                             {task.priority}
                           </span>
@@ -411,12 +448,12 @@ export const InteractiveProductTour: React.FC = () => {
                     <div className="flex items-center justify-between font-bold text-primary dark:text-indigo-400 mb-2 pb-1 border-b border-indigo-100 dark:border-indigo-950">
                       <span>In Progress</span>
                       <span className="w-4 h-4 rounded-full bg-primary text-white text-center text-[10px]">
-                        {tasks.filter((t) => t.column === 'in_progress').length}
+                        {tasksByColumn.in_progress.length}
                       </span>
                     </div>
                     <div className="space-y-2">
-                      {tasks.filter((t) => t.column === 'in_progress').map((task) => (
-                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-primary/30 dark:border-slate-700 shadow-xs">
+                      {tasksByColumn.in_progress.map((task) => (
+                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-primary/30 dark:border-slate-700 shadow-sm">
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary text-white">
                             {task.priority}
                           </span>
@@ -441,12 +478,12 @@ export const InteractiveProductTour: React.FC = () => {
                     <div className="flex items-center justify-between font-bold text-emerald-600 dark:text-emerald-400 mb-2 pb-1 border-b border-gray-200 dark:border-slate-700">
                       <span>Done</span>
                       <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 text-center text-[10px]">
-                        {tasks.filter((t) => t.column === 'done').length}
+                        {tasksByColumn.done.length}
                       </span>
                     </div>
                     <div className="space-y-2">
-                      {tasks.filter((t) => t.column === 'done').map((task) => (
-                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-xs opacity-90">
+                      {tasksByColumn.done.map((task) => (
+                        <div key={task.id} className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm opacity-90">
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400">
                             {task.priority}
                           </span>

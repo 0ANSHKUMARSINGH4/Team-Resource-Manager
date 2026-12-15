@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   Settings,
@@ -7,8 +7,9 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useUIStore } from '@/stores/uiStore'
-import { useAppDrawerStore, ALL_FEATURES } from '@/stores/appDrawerStore'
-import { AppDrawerLogo } from '@/components/ui'
+import { useAppDrawerStore } from '@/stores/appDrawerStore'
+import { FEATURES_BY_ID, type AppFeature } from '@/data/featuresCatalog'
+import { AppDrawerLogo } from '@/components/ui/AppDrawerLogo'
 import { cn } from '@/lib/cn'
 
 const bottomNavItems = [
@@ -18,14 +19,19 @@ const bottomNavItems = [
 
 export const MobileMenu: React.FC = () => {
   const navigate = useNavigate()
-  const { isMobileMenuOpen, setMobileMenuOpen } = useUIStore()
-  const { pinnedIds } = useAppDrawerStore()
+  const isMobileMenuOpen = useUIStore((s) => s.isMobileMenuOpen)
+  const setMobileMenuOpen = useUIStore((s) => s.setMobileMenuOpen)
+  const pinnedIds = useAppDrawerStore((s) => s.pinnedIds)
+
+  const pinnedFeatures = useMemo(
+    () =>
+      pinnedIds
+        .map((id) => FEATURES_BY_ID.get(id))
+        .filter((f): f is AppFeature => Boolean(f)),
+    [pinnedIds]
+  )
 
   if (!isMobileMenuOpen) return null
-
-  const pinnedFeatures = pinnedIds
-    .map((id) => ALL_FEATURES.find((f) => f.id === id))
-    .filter((f): f is NonNullable<typeof f> => Boolean(f))
 
   const handleOpenAppDrawer = () => {
     setMobileMenuOpen(false)
@@ -36,7 +42,7 @@ export const MobileMenu: React.FC = () => {
     <div className="fixed inset-0 z-50 flex md:hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/50 transition-opacity"
         onClick={() => setMobileMenuOpen(false)}
       />
 
@@ -78,7 +84,7 @@ export const MobileMenu: React.FC = () => {
               >
                 <div
                   className={cn(
-                    'w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs shrink-0 bg-gradient-to-tr shadow-xs',
+                    'w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs shrink-0 bg-gradient-to-tr shadow-sm',
                     item.gradient
                   )}
                 >

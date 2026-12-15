@@ -18,14 +18,31 @@ interface CashFlowChartProps {
   data?: CashFlowItem[]
 }
 
-const defaultData: CashFlowItem[] = [
+const DEFAULT_DATA: CashFlowItem[] = [
   { name: 'Week 1', income: 4000, expense: 2400 },
   { name: 'Week 2', income: 3000, expense: 1398 },
   { name: 'Week 3', income: 2000, expense: 9800 },
   { name: 'Week 4', income: 2780, expense: 3908 },
 ]
 
-export const CashFlowChart: React.FC<CashFlowChartProps> = ({ data = defaultData }) => {
+const TICK_LIGHT = { fill: '#9CA3AF' }
+const TICK_DARK = { fill: '#94a3b8' }
+
+const TOOLTIP_LIGHT: React.CSSProperties = {
+  backgroundColor: '#fff',
+  borderColor: '#e5e7eb',
+  color: '#000',
+  borderRadius: '8px',
+}
+
+const TOOLTIP_DARK: React.CSSProperties = {
+  backgroundColor: '#1e293b',
+  borderColor: '#334155',
+  color: '#fff',
+  borderRadius: '8px',
+}
+
+export const CashFlowChart: React.FC<CashFlowChartProps> = ({ data = DEFAULT_DATA }) => {
   const { isDark } = useDarkMode()
 
   return (
@@ -46,22 +63,16 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ data = defaultData
             dataKey="name"
             axisLine={false}
             tickLine={false}
-            tick={{ fill: isDark ? '#94a3b8' : '#9CA3AF' }}
+            tick={isDark ? TICK_DARK : TICK_LIGHT}
           />
-          <Tooltip
-            contentStyle={{
-              backgroundColor: isDark ? '#1e293b' : '#fff',
-              borderColor: isDark ? '#334155' : '#e5e7eb',
-              color: isDark ? '#fff' : '#000',
-              borderRadius: '8px',
-            }}
-          />
+          <Tooltip contentStyle={isDark ? TOOLTIP_DARK : TOOLTIP_LIGHT} />
           <Area
             type="monotone"
             dataKey="income"
             stroke="#10B981"
             fillOpacity={1}
             fill="url(#colorIncome)"
+            isAnimationActive={false}
           />
           <Area
             type="monotone"
@@ -69,6 +80,7 @@ export const CashFlowChart: React.FC<CashFlowChartProps> = ({ data = defaultData
             stroke="#EF4444"
             fillOpacity={1}
             fill="url(#colorExpense)"
+            isAnimationActive={false}
           />
         </AreaChart>
       </ResponsiveContainer>

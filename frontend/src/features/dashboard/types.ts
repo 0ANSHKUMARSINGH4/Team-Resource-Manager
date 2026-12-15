@@ -6,9 +6,3 @@ export interface DashboardStats {
   permanentRate?: number
   averageDisciplineScore?: number
 }
-
-export interface TaskTrend {
-  name: string
-  tasks: number
-  completed: number
-}

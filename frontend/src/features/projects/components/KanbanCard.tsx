@@ -1,6 +1,5 @@
 import React from 'react'
 import { useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
 import {
   GripVertical,
   Calendar,
@@ -13,6 +12,7 @@ import {
   CircleDot
 } from 'lucide-react'
 import type { Project } from '../types'
+import { formatCurrency } from '@/lib/format'
 
 interface KanbanCardProps {
   project: Project
@@ -36,10 +36,15 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
     isDragging,
   } = useSortable({ id: project.id })
 
-  const style: React.CSSProperties = {
-    transform: CSS.Translate.toString(transform),
-    transition,
-  }
+  const style: React.CSSProperties | undefined =
+    transform || transition
+      ? {
+          transform: transform
+            ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)`
+            : undefined,
+          transition,
+        }
+      : undefined
 
   // Normalize status for comparisons
   const normalizedStatus =
@@ -50,13 +55,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
       : 'DONE'
 
   // Format currency
-  const formattedBudget = project.budget
-    ? new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        maximumFractionDigits: 0,
-      }).format(project.budget)
-    : null
+  const formattedBudget = project.budget ? formatCurrency(project.budget) : null
 
   // Priority badge based on budget / status - uniform short labels
   const priority =
@@ -147,7 +146,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
           <div
             className={`h-6 px-2.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors ${
               formattedBudget
-                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xs'
+                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/90 dark:border-emerald-800/60 shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-700/40 text-slate-500 dark:text-slate-400 border border-transparent'
             }`}
           >
@@ -202,7 +201,7 @@ export const KanbanCard: React.FC<KanbanCardProps> = ({
                 <ArrowRight size={11} />
               </button>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-2xs ml-auto">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 shadow-sm ml-auto">
                 <CheckCircle2 size={10} /> Complete
               </span>
             )}

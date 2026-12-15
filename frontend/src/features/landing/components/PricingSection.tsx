@@ -2,58 +2,61 @@ import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Sparkles, ArrowRight } from 'lucide-react'
 
+const PLANS = [
+  {
+    name: 'Starter',
+    description: 'Ideal for small startups and teams getting started with resource management.',
+    annualPrice: '$0',
+    monthlyPrice: '$0',
+    period: 'forever',
+    features: [
+      'Up to 15 team members',
+      'Interactive Kanban delivery boards',
+      'Basic financial analytics',
+      'Community support',
+      'Export to CSV',
+    ],
+    cta: 'Get Started Free',
+    popular: false,
+  },
+  {
+    name: 'Growth & Pro',
+    description: 'The complete engine for scaling organizations needing full visibility.',
+    annualPrice: '$24',
+    monthlyPrice: '$29',
+    period: '/ user / month',
+    features: [
+      'Unlimited team members',
+      'Full 360° employee performance metrics',
+      'Real-time cashflow & financial ledgers',
+      'Visual sprint & milestone calendar',
+      'Role-based permissions (RBAC)',
+      'Priority email & Slack support',
+    ],
+    cta: 'Start 14-Day Free Trial',
+    popular: true,
+  },
+  {
+    name: 'Enterprise',
+    description: 'Dedicated infrastructure, custom integrations, and SLA guarantees.',
+    annualPrice: 'Custom',
+    monthlyPrice: 'Custom',
+    period: 'tailored to your scale',
+    features: [
+      'Everything in Growth & Pro',
+      'Dedicated PostgreSQL database',
+      'Custom SSO / SAML integration',
+      'SOC2 audit compliance logs',
+      '99.99% guaranteed SLA',
+      'Dedicated customer success architect',
+    ],
+    cta: 'Contact Sales',
+    popular: false,
+  },
+]
+
 export const PricingSection: React.FC = () => {
   const [annual, setAnnual] = useState(true)
-
-  const plans = [
-    {
-      name: 'Starter',
-      description: 'Ideal for small startups and teams getting started with resource management.',
-      price: '$0',
-      period: 'forever',
-      features: [
-        'Up to 15 team members',
-        'Interactive Kanban delivery boards',
-        'Basic financial analytics',
-        'Community support',
-        'Export to CSV',
-      ],
-      cta: 'Get Started Free',
-      popular: false,
-    },
-    {
-      name: 'Growth & Pro',
-      description: 'The complete engine for scaling organizations needing full visibility.',
-      price: annual ? '$24' : '$29',
-      period: '/ user / month',
-      features: [
-        'Unlimited team members',
-        'Full 360° employee performance metrics',
-        'Real-time cashflow & financial ledgers',
-        'Visual sprint & milestone calendar',
-        'Role-based permissions (RBAC)',
-        'Priority email & Slack support',
-      ],
-      cta: 'Start 14-Day Free Trial',
-      popular: true,
-    },
-    {
-      name: 'Enterprise',
-      description: 'Dedicated infrastructure, custom integrations, and SLA guarantees.',
-      price: 'Custom',
-      period: 'tailored to your scale',
-      features: [
-        'Everything in Growth & Pro',
-        'Dedicated PostgreSQL database',
-        'Custom SSO / SAML integration',
-        'SOC2 audit compliance logs',
-        '99.99% guaranteed SLA',
-        'Dedicated customer success architect',
-      ],
-      cta: 'Contact Sales',
-      popular: false,
-    },
-  ]
 
   return (
     <section id="pricing" className="py-24 bg-gray-50/70 dark:bg-slate-950/70 border-t border-gray-100 dark:border-slate-800 transition-colors">
@@ -97,7 +100,7 @@ export const PricingSection: React.FC = () => {
 
         {/* Pricing Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-          {plans.map((p, idx) => (
+          {PLANS.map((p, idx) => (
             <div
               key={idx}
               className={`rounded-3xl p-8 flex flex-col justify-between transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl ${
@@ -121,7 +124,7 @@ export const PricingSection: React.FC = () => {
 
                 <div className="mt-6 mb-6">
                   <span className="text-4xl sm:text-5xl font-black text-gray-950 dark:text-white">
-                    {p.price}
+                    {annual ? p.annualPrice : p.monthlyPrice}
                   </span>
                   <span className="text-xs font-semibold text-gray-500 dark:text-slate-400 ml-1.5">
                     {p.period}
