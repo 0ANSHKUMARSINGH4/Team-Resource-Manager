@@ -21,7 +21,7 @@ function normalizeAuthResponse(data: RawAuthResponse): AuthResponse {
 
 export async function login(data: LoginRequest, signal?: AbortSignal): Promise<AuthResponse> {
   const response = await api.post<RawAuthResponse>('/auth/login', data, {
-    timeout: 15000,
+    timeout: 125000,
     signal,
   })
   const normalized = normalizeAuthResponse(response.data)
@@ -31,7 +31,7 @@ export async function login(data: LoginRequest, signal?: AbortSignal): Promise<A
 
 export async function register(data: RegisterRequest, signal?: AbortSignal): Promise<AuthResponse> {
   const response = await api.post<RawAuthResponse>('/auth/register', data, {
-    timeout: 15000,
+    timeout: 125000,
     signal,
   })
   const normalized = normalizeAuthResponse(response.data)

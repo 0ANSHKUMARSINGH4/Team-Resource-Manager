@@ -60,14 +60,15 @@ const initialProjects: Project[] = [
 
 export function useProjects() {
   const token = useAuthStore((s) => s.token)
+  const isDemo = isDemoSessionToken(token)
   return useQuery<Project[]>({
     queryKey: ['projects'],
     queryFn: async () => {
       const data = await getProjects()
       return Array.isArray(data) && data.length > 0 ? data : initialProjects
     },
-    enabled: Boolean(token) && !isDemoSessionToken(token),
-    placeholderData: initialProjects,
+    enabled: Boolean(token) && !isDemo,
+    placeholderData: isDemo ? initialProjects : undefined,
   })
 }
 

@@ -70,27 +70,29 @@ const fallbackSummary: FinanceSummary = {
 
 export function useTransactions() {
   const token = useAuthStore((s) => s.token)
+  const isDemo = isDemoSessionToken(token)
   return useQuery<Transaction[]>({
     queryKey: ['finance-transactions'],
     queryFn: async () => {
       const data = await getTransactions()
       return Array.isArray(data) && data.length > 0 ? data : fallbackTransactions
     },
-    enabled: Boolean(token) && !isDemoSessionToken(token),
-    placeholderData: fallbackTransactions,
+    enabled: Boolean(token) && !isDemo,
+    placeholderData: isDemo ? fallbackTransactions : undefined,
   })
 }
 
 export function useFinanceSummary() {
   const token = useAuthStore((s) => s.token)
+  const isDemo = isDemoSessionToken(token)
   return useQuery<FinanceSummary>({
     queryKey: ['finance-summary'],
     queryFn: async () => {
       const data = await getFinanceSummary()
       return data || fallbackSummary
     },
-    enabled: Boolean(token) && !isDemoSessionToken(token),
-    placeholderData: fallbackSummary,
+    enabled: Boolean(token) && !isDemo,
+    placeholderData: isDemo ? fallbackSummary : undefined,
   })
 }
 

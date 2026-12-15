@@ -14,6 +14,8 @@ import { FaqSection } from '../components/FaqSection'
 import { CtaBanner } from '../components/CtaBanner'
 import { LandingFooter } from '../components/LandingFooter'
 import { RevealOnScroll, SeamlessScrollEffects } from '../components/MotionPrimitives'
+import { wakeBackend } from '@/features/auth/api'
+import { isBackendRecentlyAwake } from '@/features/auth/store'
 
 export const LandingPage: React.FC = () => {
   const location = useLocation()
@@ -21,13 +23,25 @@ export const LandingPage: React.FC = () => {
 
   useEffect(() => {
     document.title = 'Team Resource Manager | Modern Enterprise CRM & Resource Engine'
+
+    // Pre-warm Render backend silently while visitor reads the landing page
+    let controller: AbortController | null = null
+    if (!isBackendRecentlyAwake()) {
+      controller = new AbortController()
+      void wakeBackend(controller.signal)
+    }
+
     if (typeof restoreScrollY === 'number') {
       const raf = window.requestAnimationFrame(() => {
         window.scrollTo({ top: restoreScrollY, behavior: 'auto' })
       })
-      return () => window.cancelAnimationFrame(raf)
+      return () => {
+        controller?.abort()
+        window.cancelAnimationFrame(raf)
+      }
     }
     window.scrollTo(0, 0)
+    return () => controller?.abort()
   }, [restoreScrollY])
 
   return (

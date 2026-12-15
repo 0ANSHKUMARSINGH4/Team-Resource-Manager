@@ -91,13 +91,8 @@ export const LoginPage: React.FC = () => {
       const isServerUnavailable =
         !status || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED'
 
-      if (isServerUnavailable && data.email === 'admin@trm.com' && data.password === 'admin123') {
-        enterDemoSession()
-        return
-      }
-
       if (isServerUnavailable) {
-        toast.error('Cloud server is waking up or unreachable. Please retry in ~20s, or use Demo Mode.')
+        toast.error('Cloud backend is still waking up or unreachable. Please retry Sign In in a moment.')
       } else if (status === 401) {
         toast.error('Invalid email or password.')
       } else {
@@ -148,8 +143,8 @@ export const LoginPage: React.FC = () => {
               <span className="inline-block h-2 w-2 rounded-full bg-indigo-500 animate-pulse shrink-0" />
               <span>
                 {isLoading
-                  ? 'Signing in (15s timeout — auto-switches to Demo Mode for demo credentials if server is sleeping)...'
-                  : 'Waking cloud server from sleep... You can also enter Demo Mode immediately below.'}
+                  ? 'Signing in — waiting for backend response (first wake can take ~60–100s on Render free tier)...'
+                  : 'Waking cloud server in the background so Sign In completes faster...'}
               </span>
             </div>
           )}
