@@ -11,6 +11,13 @@ server:
     mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
 
 spring:
+  mvc:
+    servlet:
+      load-on-startup: 1
+
+  jmx:
+    enabled: false
+
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -21,10 +28,13 @@ spring:
       connection-timeout: 20000
 
   jpa:
+    database-platform: ${SPRING_JPA_DATABASE_PLATFORM:org.hibernate.dialect.PostgreSQLDialect}
     hibernate:
       ddl-auto: none
     properties:
       hibernate:
+        temp:
+          use_jdbc_metadata_defaults: false
         query:
           plan_cache_max_size: 64
           plan_parameter_metadata_max_size: 32

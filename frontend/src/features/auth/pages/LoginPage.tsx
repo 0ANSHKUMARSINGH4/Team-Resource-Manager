@@ -24,6 +24,7 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
   const [isWakingServer, setIsWakingServer] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<string>('')
   const submitControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -34,7 +35,9 @@ export const LoginPage: React.FC = () => {
       if (active) setIsWakingServer(true)
     }, 2000)
 
-    void wakeBackend(controller.signal).finally(() => {
+    void wakeBackend(controller.signal, (msg) => {
+      if (active) setStatusMessage(msg)
+    }).finally(() => {
       window.clearTimeout(wakeHintTimer)
       if (active) setIsWakingServer(false)
     })
@@ -76,9 +79,12 @@ export const LoginPage: React.FC = () => {
     const controller = new AbortController()
     submitControllerRef.current = controller
     setIsLoading(true)
+    setStatusMessage('Signing in — checking backend readiness...')
 
     try {
-      const response = await loginApi(data, controller.signal)
+      const response = await loginApi(data, controller.signal, (msg) => {
+        if (!controller.signal.aborted) setStatusMessage(msg)
+      })
       login(response.token, response.user)
       toast.success(`Welcome back, ${response.user.fullName}!`)
       navigate('/dashboard')
@@ -142,9 +148,10 @@ export const LoginPage: React.FC = () => {
             <div className="mb-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-3.5 py-2 text-xs text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
               <span className="inline-block h-2 w-2 rounded-full bg-indigo-500 animate-pulse shrink-0" />
               <span>
-                {isLoading
-                  ? 'Signing in — waiting for backend response (first wake can take ~60–100s on Render free tier)...'
-                  : 'Waking cloud server in the background so Sign In completes faster...'}
+                {statusMessage ||
+                  (isLoading
+                    ? 'Signing in — waiting for backend response...'
+                    : 'Waking cloud server in the background so Sign In completes faster...')}
               </span>
             </div>
           )}

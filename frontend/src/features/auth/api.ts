@@ -1,6 +1,28 @@
 import api from '@/lib/axios'
-import { markBackendAwake } from './store'
+import { isBackendRecentlyAwake, markBackendAwake } from './store'
 import type { LoginRequest, RegisterRequest, AuthResponse, RawAuthResponse } from './types'
+
+const MAX_WAKE_WAIT_MS = 160000
+const HEALTH_PROBE_TIMEOUT_MS = 15000
+const WAKE_POLL_INTERVAL_MS = 2000
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'))
+      return
+    }
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      window.clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
 
 function normalizeAuthResponse(data: RawAuthResponse): AuthResponse {
   if (!data || typeof data.token !== 'string' || !data.token.trim()) {
@@ -19,32 +41,89 @@ function normalizeAuthResponse(data: RawAuthResponse): AuthResponse {
   }
 }
 
-export async function login(data: LoginRequest, signal?: AbortSignal): Promise<AuthResponse> {
-  const response = await api.post<RawAuthResponse>('/auth/login', data, {
-    timeout: 125000,
-    signal,
-  })
-  const normalized = normalizeAuthResponse(response.data)
-  markBackendAwake()
-  return normalized
-}
+/**
+ * Polls `/health` in short 15s bursts up to 160s so Render cold starts
+ * complete without hitting Cloudflare/Render's ~100s single-request proxy cutoff.
+ */
+export async function wakeBackend(
+  signal?: AbortSignal,
+  onStatus?: (message: string) => void
+): Promise<boolean> {
+  if (isBackendRecentlyAwake()) return true
 
-export async function register(data: RegisterRequest, signal?: AbortSignal): Promise<AuthResponse> {
-  const response = await api.post<RawAuthResponse>('/auth/register', data, {
-    timeout: 125000,
-    signal,
-  })
-  const normalized = normalizeAuthResponse(response.data)
-  markBackendAwake()
-  return normalized
-}
+  const startedAt = Date.now()
+  let attempt = 0
 
-export async function wakeBackend(signal?: AbortSignal): Promise<boolean> {
-  try {
-    await api.get('/health', { timeout: 120000, signal })
-    markBackendAwake()
-    return true
-  } catch {
-    return false
+  while (Date.now() - startedAt < MAX_WAKE_WAIT_MS) {
+    if (signal?.aborted) return false
+    attempt += 1
+    const elapsedSec = Math.round((Date.now() - startedAt) / 1000)
+    if (attempt > 1) {
+      onStatus?.(
+        `Waking cloud backend on Render (attempt ${attempt}, ${elapsedSec}s)... first boot takes ~90–130s.`
+      )
+    }
+
+    try {
+      await api.get('/health', { timeout: HEALTH_PROBE_TIMEOUT_MS, signal })
+      markBackendAwake()
+      return true
+    } catch (err: unknown) {
+      const error = err as { code?: string; name?: string }
+      if (signal?.aborted || error.code === 'ERR_CANCELED' || error.name === 'CanceledError') {
+        return false
+      }
+      try {
+        await sleep(WAKE_POLL_INTERVAL_MS, signal)
+      } catch {
+        return false
+      }
+    }
   }
+
+  return false
+}
+
+export async function login(
+  data: LoginRequest,
+  signal?: AbortSignal,
+  onStatus?: (message: string) => void
+): Promise<AuthResponse> {
+  if (!isBackendRecentlyAwake()) {
+    const awake = await wakeBackend(signal, onStatus)
+    if (!awake && !signal?.aborted) {
+      throw new Error('Backend server is still starting up. Please retry Sign In in a few seconds.')
+    }
+  }
+
+  onStatus?.('Verifying credentials with backend...')
+  const response = await api.post<RawAuthResponse>('/auth/login', data, {
+    timeout: 30000,
+    signal,
+  })
+  const normalized = normalizeAuthResponse(response.data)
+  markBackendAwake()
+  return normalized
+}
+
+export async function register(
+  data: RegisterRequest,
+  signal?: AbortSignal,
+  onStatus?: (message: string) => void
+): Promise<AuthResponse> {
+  if (!isBackendRecentlyAwake()) {
+    const awake = await wakeBackend(signal, onStatus)
+    if (!awake && !signal?.aborted) {
+      throw new Error('Backend server is still starting up. Please retry Sign Up in a few seconds.')
+    }
+  }
+
+  onStatus?.('Creating your account...')
+  const response = await api.post<RawAuthResponse>('/auth/register', data, {
+    timeout: 30000,
+    signal,
+  })
+  const normalized = normalizeAuthResponse(response.data)
+  markBackendAwake()
+  return normalized
 }

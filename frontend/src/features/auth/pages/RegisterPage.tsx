@@ -30,6 +30,7 @@ export const RegisterPage: React.FC = () => {
   const { login } = useAuthStore()
   const [isLoading, setIsLoading] = useState(false)
   const [isWakingServer, setIsWakingServer] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
   const submitControllerRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -40,7 +41,9 @@ export const RegisterPage: React.FC = () => {
       if (active) setIsWakingServer(true)
     }, 2000)
 
-    void wakeBackend(controller.signal).finally(() => {
+    void wakeBackend(controller.signal, (msg) => {
+      if (active) setStatusMessage(msg)
+    }).finally(() => {
       window.clearTimeout(wakeHintTimer)
       if (active) setIsWakingServer(false)
     })
@@ -72,6 +75,7 @@ export const RegisterPage: React.FC = () => {
     const controller = new AbortController()
     submitControllerRef.current = controller
     setIsLoading(true)
+    setStatusMessage('Creating account — checking backend readiness...')
 
     try {
       const response = await registerApi(
@@ -80,7 +84,10 @@ export const RegisterPage: React.FC = () => {
           email: data.email,
           password: data.password,
         },
-        controller.signal
+        controller.signal,
+        (msg) => {
+          if (!controller.signal.aborted) setStatusMessage(msg)
+        }
       )
       login(response.token, response.user)
       toast.success('Account created successfully! Welcome to TRM.')
@@ -134,10 +141,13 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <Card className="p-8 shadow-xl">
-          {isWakingServer && (
+          {(isWakingServer || isLoading) && (
             <div className="mb-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/80 dark:bg-indigo-950/40 px-3.5 py-2 text-xs text-indigo-800 dark:text-indigo-200 flex items-center gap-2">
               <span className="inline-block h-2 w-2 rounded-full bg-indigo-500 animate-pulse shrink-0" />
-              <span>Waking cloud server from sleep... Registration will respond faster once warm.</span>
+              <span>
+                {statusMessage ||
+                  'Waking cloud server from sleep... Registration will respond faster once warm.'}
+              </span>
             </div>
           )}
 
