@@ -22,7 +22,7 @@ class DatabaseConfigTest {
         assertEquals("org.postgresql.Driver", config.getDriverClassName());
 
         new DatabaseConfig().applyPoolTuning(config);
-        assertEquals(6, config.getMaximumPoolSize());
+        assertEquals(4, config.getMaximumPoolSize());
         assertEquals(1800000L, config.getMaxLifetime());
     }
 
@@ -65,6 +65,18 @@ class DatabaseConfigTest {
         assertNotNull(config);
         assertEquals("jdbc:h2:mem:trmdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE", config.getJdbcUrl());
         assertEquals("sa", config.getUsername());
+        assertEquals("org.h2.Driver", config.getDriverClassName());
+    }
+
+    @Test
+    void testH2UrlOverridesMismatchedPostgresDriver() {
+        HikariConfig config = DatabaseConfig.createDefaultOrH2Config(
+                "jdbc:h2:mem:trmdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+                "sa",
+                "",
+                "org.postgresql.Driver"
+        );
+
         assertEquals("org.h2.Driver", config.getDriverClassName());
     }
 }

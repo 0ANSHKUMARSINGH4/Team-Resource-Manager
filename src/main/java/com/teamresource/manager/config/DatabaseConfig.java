@@ -20,7 +20,7 @@ public class DatabaseConfig {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
 
-    private static final int DEFAULT_MAX_POOL_SIZE = 6;
+    private static final int DEFAULT_MAX_POOL_SIZE = 4;
     private static final int DEFAULT_MIN_IDLE = 1;
     private static final long DEFAULT_IDLE_TIMEOUT_MS = 300_000L;
     private static final long DEFAULT_MAX_LIFETIME_MS = 1_800_000L;
@@ -41,7 +41,7 @@ public class DatabaseConfig {
     @Value("${spring.datasource.driver-class-name:}")
     private String driverClassName;
 
-    @Value("${spring.datasource.hikari.maximum-pool-size:6}")
+    @Value("${spring.datasource.hikari.maximum-pool-size:4}")
     private int hikariMaxPoolSize = DEFAULT_MAX_POOL_SIZE;
 
     @Value("${spring.datasource.hikari.minimum-idle:1}")
@@ -160,7 +160,15 @@ public class DatabaseConfig {
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(defaultUser != null && !defaultUser.isBlank() ? defaultUser : "sa");
         config.setPassword(defaultPass != null ? defaultPass : "");
-        config.setDriverClassName((driverClass != null && !driverClass.isBlank()) ? driverClass : "org.h2.Driver");
+
+        if (jdbcUrl.startsWith("jdbc:h2:")) {
+            if (driverClass != null && !driverClass.isBlank() && !"org.h2.Driver".equals(driverClass)) {
+                log.warn("No PostgreSQL DATABASE_URL configured; overriding driver {} with org.h2.Driver for H2 fallback.", driverClass);
+            }
+            config.setDriverClassName("org.h2.Driver");
+        } else {
+            config.setDriverClassName((driverClass != null && !driverClass.isBlank()) ? driverClass : "org.h2.Driver");
+        }
 
         return config;
     }
