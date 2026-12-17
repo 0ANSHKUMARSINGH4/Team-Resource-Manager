@@ -20,7 +20,7 @@ public class JwtService {
 
     private static final int MIN_SECRET_BYTES = 32;
 
-    @Value("${app.jwt.secret:myDefaultDevSecretKeyThatIsAtLeast256BitsLongForHS256Algorithm}")
+    @Value("${app.jwt.secret}")
     private String secretKey;
 
     @Value("${app.jwt.expiration:86400000}")

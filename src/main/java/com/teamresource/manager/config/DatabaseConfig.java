@@ -21,10 +21,11 @@ public class DatabaseConfig {
     private static final Logger log = LoggerFactory.getLogger(DatabaseConfig.class);
 
     private static final int DEFAULT_MAX_POOL_SIZE = 4;
-    private static final int DEFAULT_MIN_IDLE = 1;
-    private static final long DEFAULT_IDLE_TIMEOUT_MS = 300_000L;
-    private static final long DEFAULT_MAX_LIFETIME_MS = 1_800_000L;
+    private static final int DEFAULT_MIN_IDLE = 0;
+    private static final long DEFAULT_IDLE_TIMEOUT_MS = 120_000L;
+    private static final long DEFAULT_MAX_LIFETIME_MS = 240_000L;
     private static final long DEFAULT_CONNECTION_TIMEOUT_MS = 20_000L;
+    private static final long DEFAULT_INIT_FAIL_TIMEOUT_MS = 30_000L;
 
     @Value("${DATABASE_URL:}")
     private String databaseUrl;
@@ -44,17 +45,20 @@ public class DatabaseConfig {
     @Value("${spring.datasource.hikari.maximum-pool-size:4}")
     private int hikariMaxPoolSize = DEFAULT_MAX_POOL_SIZE;
 
-    @Value("${spring.datasource.hikari.minimum-idle:1}")
+    @Value("${spring.datasource.hikari.minimum-idle:0}")
     private int hikariMinIdle = DEFAULT_MIN_IDLE;
 
-    @Value("${spring.datasource.hikari.idle-timeout:300000}")
+    @Value("${spring.datasource.hikari.idle-timeout:120000}")
     private long hikariIdleTimeout = DEFAULT_IDLE_TIMEOUT_MS;
 
-    @Value("${spring.datasource.hikari.max-lifetime:1800000}")
+    @Value("${spring.datasource.hikari.max-lifetime:240000}")
     private long hikariMaxLifetime = DEFAULT_MAX_LIFETIME_MS;
 
     @Value("${spring.datasource.hikari.connection-timeout:20000}")
     private long hikariConnectionTimeout = DEFAULT_CONNECTION_TIMEOUT_MS;
+
+    @Value("${spring.datasource.hikari.initialization-fail-timeout:30000}")
+    private long hikariInitFailTimeout = DEFAULT_INIT_FAIL_TIMEOUT_MS;
 
     @Bean
     @Primary
@@ -84,6 +88,7 @@ public class DatabaseConfig {
         config.setIdleTimeout(hikariIdleTimeout);
         config.setMaxLifetime(hikariMaxLifetime);
         config.setConnectionTimeout(hikariConnectionTimeout);
+        config.setInitializationFailTimeout(hikariInitFailTimeout);
     }
 
     public static HikariConfig parsePostgresUrl(String rawUrl, String defaultUser, String defaultPass) {
@@ -117,8 +122,9 @@ public class DatabaseConfig {
                     .append("/")
                     .append(path);
 
-            if (dbUri.getQuery() != null && !dbUri.getQuery().isBlank()) {
-                jdbcUrlBuilder.append("?").append(dbUri.getQuery());
+            String sanitizedQuery = sanitizeQueryParams(dbUri.getQuery());
+            if (!sanitizedQuery.isEmpty()) {
+                jdbcUrlBuilder.append("?").append(sanitizedQuery);
             }
 
             String jdbcUrl = jdbcUrlBuilder.toString();
@@ -171,6 +177,23 @@ public class DatabaseConfig {
         }
 
         return config;
+    }
+
+    static String sanitizeQueryParams(String query) {
+        if (query == null || query.isBlank()) {
+            return "";
+        }
+        StringBuilder cleaned = new StringBuilder();
+        for (String param : query.split("&")) {
+            if (param.isEmpty() || param.startsWith("channel_binding=")) {
+                continue;
+            }
+            if (cleaned.length() > 0) {
+                cleaned.append('&');
+            }
+            cleaned.append(param);
+        }
+        return cleaned.toString();
     }
 
     private static String decodeUriComponent(String value) {

@@ -23,7 +23,23 @@ class DatabaseConfigTest {
 
         new DatabaseConfig().applyPoolTuning(config);
         assertEquals(4, config.getMaximumPoolSize());
-        assertEquals(1800000L, config.getMaxLifetime());
+        assertEquals(0, config.getMinimumIdle());
+        assertEquals(240000L, config.getMaxLifetime());
+        assertEquals(30000L, config.getInitializationFailTimeout());
+    }
+
+    @Test
+    void testNeonPostgresUrlStripsChannelBindingAndKeepsSslMode() {
+        String neonUrl = "postgresql://neondb_owner:secretPass@ep-patient-haze.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+        HikariConfig config = DatabaseConfig.parsePostgresUrl(neonUrl, "defaultUser", "defaultPass");
+
+        assertNotNull(config);
+        assertEquals(
+                "jdbc:postgresql://ep-patient-haze.us-west-2.aws.neon.tech:5432/neondb?sslmode=require",
+                config.getJdbcUrl()
+        );
+        assertEquals("neondb_owner", config.getUsername());
+        assertEquals("secretPass", config.getPassword());
     }
 
     @Test
