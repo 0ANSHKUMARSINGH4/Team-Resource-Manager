@@ -2,10 +2,13 @@ package com.teamresource.manager.dashboard.controller;
 
 import com.teamresource.manager.dashboard.dto.DashboardStatsResponse;
 import com.teamresource.manager.repository.EmployeeRepository;
+import com.teamresource.manager.workspace.service.WorkspaceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,13 +22,18 @@ import java.util.Map;
 public class DashboardController {
 
     private final EmployeeRepository employeeRepository;
+    private final WorkspaceService workspaceService;
 
     @GetMapping("/overview")
     @Transactional(readOnly = true)
-    public ResponseEntity<DashboardStatsResponse> getOverview() {
-        Map<String, Long> byDepartment = toMap(employeeRepository.countEmployeesByDepartment());
-        Map<String, Long> byStatus = toMap(employeeRepository.countEmployeesByStatus());
-        Map<String, Long> byWorkMode = toMap(employeeRepository.countEmployeesByWorkMode());
+    public ResponseEntity<DashboardStatsResponse> getOverview(
+            Authentication authentication,
+            @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
+    ) {
+        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Map<String, Long> byDepartment = toMap(employeeRepository.countEmployeesByDepartmentAndWorkspaceId(resolvedWorkspaceId));
+        Map<String, Long> byStatus = toMap(employeeRepository.countEmployeesByStatusAndWorkspaceId(resolvedWorkspaceId));
+        Map<String, Long> byWorkMode = toMap(employeeRepository.countEmployeesByWorkModeAndWorkspaceId(resolvedWorkspaceId));
 
         long totalEmployees = byStatus.values().stream().mapToLong(Long::longValue).sum();
 
@@ -34,7 +42,7 @@ public class DashboardController {
                 ? Math.round(((double) permanentCount * 100.0 / totalEmployees) * 10.0) / 10.0
                 : 0.0;
 
-        Double avgDiscipline = employeeRepository.getAverageDisciplineScore();
+        Double avgDiscipline = employeeRepository.getAverageDisciplineScoreByWorkspaceId(resolvedWorkspaceId);
         double averageDisciplineScore = avgDiscipline != null
                 ? Math.round(avgDiscipline * 10.0) / 10.0
                 : 0.0;

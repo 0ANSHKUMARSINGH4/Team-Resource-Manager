@@ -6,6 +6,7 @@ import com.teamresource.manager.auth.dto.LoginRequest;
 import com.teamresource.manager.auth.dto.RegisterRequest;
 import com.teamresource.manager.entity.User;
 import com.teamresource.manager.repository.UserRepository;
+import com.teamresource.manager.workspace.service.WorkspaceService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -49,6 +50,8 @@ class AuthServiceTest {
     private GoogleTokenVerifier googleTokenVerifier;
     @Mock
     private JdbcTemplate jdbcTemplate;
+    @Mock
+    private WorkspaceService workspaceService;
 
     @InjectMocks
     private AuthService authService;
@@ -171,6 +174,7 @@ class AuthServiceTest {
         authService.deleteCurrentUserAccount(auth);
 
         verify(jdbcTemplate, times(5)).update(anyString(), eq(42L));
+        verify(workspaceService).handleUserAccountDeletion(42L, "user@gmail.com");
         verify(userRepository).delete(user);
     }
 

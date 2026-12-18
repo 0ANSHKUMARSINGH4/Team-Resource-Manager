@@ -44,6 +44,9 @@ public class Project extends BaseEntity {
     @Column(name = "created_by")
     private Long createdBy;
 
+    @Column(name = "workspace_id")
+    private Long workspaceId;
+
     // Explicit Getters and Setters
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }

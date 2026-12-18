@@ -8,11 +8,13 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSpecificationExecutor<Employee> {
     boolean existsByEmail(String email);
     boolean existsByEmailAndIdNot(String email, Long id);
+    Optional<Employee> findByIdAndWorkspaceId(Long id, Long workspaceId);
 
     @Query("SELECT e FROM Employee e WHERE " +
            "(:query IS NULL OR :query = '' OR LOWER(e.name) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(e.email) LIKE LOWER(CONCAT('%', :query, '%')) OR LOWER(e.designation) LIKE LOWER(CONCAT('%', :query, '%'))) AND " +
@@ -33,4 +35,16 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
 
     @Query("SELECT AVG(e.disciplineScore) FROM Employee e")
     Double getAverageDisciplineScore();
+
+    @Query("SELECT e.department, COUNT(e) FROM Employee e WHERE e.workspaceId = :workspaceId GROUP BY e.department")
+    List<Object[]> countEmployeesByDepartmentAndWorkspaceId(@Param("workspaceId") Long workspaceId);
+
+    @Query("SELECT e.status, COUNT(e) FROM Employee e WHERE e.workspaceId = :workspaceId GROUP BY e.status")
+    List<Object[]> countEmployeesByStatusAndWorkspaceId(@Param("workspaceId") Long workspaceId);
+
+    @Query("SELECT e.workMode, COUNT(e) FROM Employee e WHERE e.workspaceId = :workspaceId GROUP BY e.workMode")
+    List<Object[]> countEmployeesByWorkModeAndWorkspaceId(@Param("workspaceId") Long workspaceId);
+
+    @Query("SELECT AVG(e.disciplineScore) FROM Employee e WHERE e.workspaceId = :workspaceId")
+    Double getAverageDisciplineScoreByWorkspaceId(@Param("workspaceId") Long workspaceId);
 }

@@ -77,8 +77,20 @@ public class FinanceService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> getAllTransactions(Long workspaceId) {
+        return transactionRepository.findByWorkspaceIdOrderByTransactionDateDesc(workspaceId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
     @Transactional
     public TransactionResponse createTransaction(TransactionRequest request, Long userId) {
+        return createTransaction(null, request, userId);
+    }
+
+    @Transactional
+    public TransactionResponse createTransaction(Long workspaceId, TransactionRequest request, Long userId) {
         String type = request.getType().toUpperCase();
         LocalDate date = request.getTransactionDate() != null ? request.getTransactionDate() : LocalDate.now();
 
@@ -89,6 +101,7 @@ public class FinanceService {
                 .category(request.getCategory() != null ? request.getCategory().toUpperCase() : "GENERAL")
                 .transactionDate(date)
                 .recordedBy(userId)
+                .workspaceId(workspaceId)
                 .build();
 
         Transaction saved = transactionRepository.save(transaction);
@@ -97,26 +110,37 @@ public class FinanceService {
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary() {
-        Totals totals = getTotals();
+        return buildSummary(getTotals());
+    }
+
+    @Transactional(readOnly = true)
+    public FinanceSummaryResponse getFinanceSummary(Long workspaceId) {
+        return buildSummary(getTotals(workspaceId));
+    }
+
+    private FinanceSummaryResponse buildSummary(Totals totals) {
         BigDecimal income = totals.income();
         BigDecimal expenses = totals.expenses();
         BigDecimal netIncome = income.subtract(expenses);
-        BigDecimal annualBudget = new BigDecimal("128000.00");
+        boolean hasActivity = income.compareTo(BigDecimal.ZERO) > 0 || expenses.compareTo(BigDecimal.ZERO) > 0;
+        BigDecimal annualBudget = hasActivity ? new BigDecimal("128000.00") : BigDecimal.ZERO;
 
         double profitMargin = computeProfitMargin(income, netIncome);
 
         List<Map<String, Object>> cashFlow = new ArrayList<>();
-        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"};
-        int[] incomeVals = {35000, 42000, 48000, 52000, 58000, 64000};
-        int[] expenseVals = {18000, 22000, 20000, 24000, 21000, 25000};
+        if (hasActivity) {
+            String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"};
+            int[] incomeVals = {35000, 42000, 48000, 52000, 58000, 64000};
+            int[] expenseVals = {18000, 22000, 20000, 24000, 21000, 25000};
 
-        for (int i = 0; i < months.length; i++) {
-            Map<String, Object> point = new HashMap<>();
-            point.put("month", months[i]);
-            point.put("income", incomeVals[i]);
-            point.put("expenses", expenseVals[i]);
-            point.put("net", incomeVals[i] - expenseVals[i]);
-            cashFlow.add(point);
+            for (int i = 0; i < months.length; i++) {
+                Map<String, Object> point = new HashMap<>();
+                point.put("month", months[i]);
+                point.put("income", incomeVals[i]);
+                point.put("expenses", expenseVals[i]);
+                point.put("net", incomeVals[i] - expenseVals[i]);
+                cashFlow.add(point);
+            }
         }
 
         return FinanceSummaryResponse.builder()
@@ -137,10 +161,24 @@ public class FinanceService {
         transactionRepository.deleteById(id);
     }
 
+    @Transactional
+    public void deleteTransaction(Long workspaceId, Long id) {
+        Transaction transaction = transactionRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new IllegalArgumentException("Transaction not found with id: " + id));
+        transactionRepository.delete(transaction);
+    }
+
     private Totals getTotals() {
+        return parseTotals(transactionRepository.sumAmountsByType());
+    }
+
+    private Totals getTotals(Long workspaceId) {
+        return parseTotals(transactionRepository.sumAmountsByTypeAndWorkspaceId(workspaceId));
+    }
+
+    private Totals parseTotals(List<Object[]> rows) {
         BigDecimal income = BigDecimal.ZERO;
         BigDecimal expenses = BigDecimal.ZERO;
-        List<Object[]> rows = transactionRepository.sumAmountsByType();
         if (rows != null) {
             for (Object[] row : rows) {
                 if (row == null || row.length < 2 || row[0] == null) {

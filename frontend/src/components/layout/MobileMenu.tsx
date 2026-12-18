@@ -5,6 +5,7 @@ import {
   User,
   X,
   Sparkles,
+  MessageSquare,
 } from 'lucide-react'
 import { useUIStore } from '@/stores/uiStore'
 import { useAppDrawerStore } from '@/stores/appDrawerStore'
@@ -13,6 +14,7 @@ import { AppDrawerLogo } from '@/components/ui/AppDrawerLogo'
 import { cn } from '@/lib/cn'
 
 const bottomNavItems = [
+  { to: '/team', label: 'Team & Chat', icon: MessageSquare },
   { to: '/profile', label: 'Profile', icon: User },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

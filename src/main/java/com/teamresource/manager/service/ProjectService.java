@@ -57,14 +57,33 @@ public class ProjectService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProjectResponse> getAllProjects(Long workspaceId) {
+        return projectRepository.findByWorkspaceIdOrderByCreatedAtDesc(workspaceId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ProjectResponse getProjectById(Long id) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
         return mapToResponse(project);
     }
 
+    @Transactional(readOnly = true)
+    public ProjectResponse getProjectById(Long workspaceId, Long id) {
+        Project project = projectRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
+        return mapToResponse(project);
+    }
+
     @Transactional
     public ProjectResponse createProject(ProjectRequest request, Long userId) {
+        return createProject(null, request, userId);
+    }
+
+    @Transactional
+    public ProjectResponse createProject(Long workspaceId, ProjectRequest request, Long userId) {
         String status = (request.getStatus() != null && !request.getStatus().isBlank())
                 ? request.getStatus().toUpperCase().replace(" ", "_")
                 : "TODO";
@@ -77,6 +96,7 @@ public class ProjectService {
                 .deadline(request.getDeadline())
                 .budget(request.getBudget())
                 .createdBy(userId)
+                .workspaceId(workspaceId)
                 .build();
 
         Project saved = projectRepository.save(project);
@@ -87,7 +107,17 @@ public class ProjectService {
     public ProjectResponse updateProject(Long id, ProjectRequest request) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
+        return applyProjectUpdate(project, request);
+    }
 
+    @Transactional
+    public ProjectResponse updateProject(Long workspaceId, Long id, ProjectRequest request) {
+        Project project = projectRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
+        return applyProjectUpdate(project, request);
+    }
+
+    private ProjectResponse applyProjectUpdate(Project project, ProjectRequest request) {
         project.setTitle(request.getTitle());
         project.setDescription(request.getDescription());
         if (request.getStatus() != null && !request.getStatus().isBlank()) {
@@ -111,7 +141,16 @@ public class ProjectService {
     public ProjectResponse updateProjectStatus(Long id, String status) {
         Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
+        String normalized = status.toUpperCase().replace(" ", "_");
+        project.setStatus(normalized);
+        Project saved = projectRepository.save(project);
+        return mapToResponse(saved);
+    }
 
+    @Transactional
+    public ProjectResponse updateProjectStatus(Long workspaceId, Long id, String status) {
+        Project project = projectRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
         String normalized = status.toUpperCase().replace(" ", "_");
         project.setStatus(normalized);
         Project saved = projectRepository.save(project);
@@ -124,6 +163,13 @@ public class ProjectService {
             throw new IllegalArgumentException("Project not found with id: " + id);
         }
         projectRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void deleteProject(Long workspaceId, Long id) {
+        Project project = projectRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new IllegalArgumentException("Project not found with id: " + id));
+        projectRepository.delete(project);
     }
 
     private ProjectResponse mapToResponse(Project project) {

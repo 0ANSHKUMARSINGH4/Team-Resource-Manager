@@ -4,16 +4,18 @@ import com.teamresource.manager.finance.dto.FinanceSummaryResponse;
 import com.teamresource.manager.finance.dto.TransactionRequest;
 import com.teamresource.manager.finance.dto.TransactionResponse;
 import com.teamresource.manager.service.FinanceService;
+import com.teamresource.manager.workspace.service.WorkspaceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,30 +27,45 @@ import java.util.List;
 public class FinanceController {
 
     private final FinanceService financeService;
+    private final WorkspaceService workspaceService;
 
     @GetMapping("/transactions")
-    public ResponseEntity<List<TransactionResponse>> getAllTransactions() {
-        return ResponseEntity.ok(financeService.getAllTransactions());
+    public ResponseEntity<List<TransactionResponse>> getAllTransactions(
+            Authentication authentication,
+            @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
+    ) {
+        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        return ResponseEntity.ok(financeService.getAllTransactions(resolvedWorkspaceId));
     }
 
     @PostMapping("/transactions")
     public ResponseEntity<TransactionResponse> createTransaction(
-            @Valid @RequestBody TransactionRequest request,
-            @AuthenticationPrincipal Object principal
+            Authentication authentication,
+            @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
+            @Valid @RequestBody TransactionRequest request
     ) {
-        Long userId = 1L;
-        TransactionResponse response = financeService.createTransaction(request, userId);
+        WorkspaceService.WorkspaceAccess access = workspaceService.requireAccess(authentication, workspaceId);
+        TransactionResponse response = financeService.createTransaction(access.workspaceId(), request, access.user().getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/summary")
-    public ResponseEntity<FinanceSummaryResponse> getFinanceSummary() {
-        return ResponseEntity.ok(financeService.getFinanceSummary());
+    public ResponseEntity<FinanceSummaryResponse> getFinanceSummary(
+            Authentication authentication,
+            @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
+    ) {
+        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        return ResponseEntity.ok(financeService.getFinanceSummary(resolvedWorkspaceId));
     }
 
     @DeleteMapping("/transactions/{id}")
-    public ResponseEntity<Void> deleteTransaction(@PathVariable Long id) {
-        financeService.deleteTransaction(id);
+    public ResponseEntity<Void> deleteTransaction(
+            Authentication authentication,
+            @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
+            @PathVariable Long id
+    ) {
+        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        financeService.deleteTransaction(resolvedWorkspaceId, id);
         return ResponseEntity.noContent().build();
     }
 }

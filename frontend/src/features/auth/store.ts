@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from './types'
 import { queryClient } from '@/lib/queryClient'
+import { useWorkspaceStore } from '@/features/workspace/store'
 
 let lastBackendAwakeAt = 0
 
@@ -41,6 +42,7 @@ export const useAuthStore = create<AuthState>()(
         if (typeof token !== 'string' || !token.trim() || !user) {
           return
         }
+        useWorkspaceStore.getState().clearWorkspace()
         queryClient.clear()
         set({
           token,
@@ -49,6 +51,7 @@ export const useAuthStore = create<AuthState>()(
         })
       },
       logout: () => {
+        useWorkspaceStore.getState().clearWorkspace()
         queryClient.clear()
         set({
           token: null,

@@ -31,6 +31,9 @@ const FinancePage = lazy(() =>
 const CalendarPage = lazy(() =>
   import('@/features/calendar/pages/CalendarPage').then((m) => ({ default: m.CalendarPage }))
 )
+const TeamChatPage = lazy(() =>
+  import('@/features/workspace/pages/TeamChatPage').then((m) => ({ default: m.TeamChatPage }))
+)
 const AppDrawerPage = lazy(() =>
   import('@/features/apps/pages/AppDrawerPage').then((m) => ({ default: m.AppDrawerPage }))
 )
@@ -164,6 +167,10 @@ export const router = createBrowserRouter([
       {
         path: '/calendar',
         element: withSuspense(<CalendarPage />),
+      },
+      {
+        path: '/team',
+        element: withSuspense(<TeamChatPage />),
       },
       {
         path: '/apps',

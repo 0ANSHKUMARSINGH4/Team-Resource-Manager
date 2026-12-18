@@ -63,6 +63,9 @@ public class Employee extends BaseEntity {
     @Column(name = "manager_id")
     private Long managerId;
 
+    @Column(name = "workspace_id")
+    private Long workspaceId;
+
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 

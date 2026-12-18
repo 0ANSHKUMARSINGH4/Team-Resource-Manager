@@ -16,6 +16,7 @@ import { useUIStore } from '@/stores/uiStore'
 import { useAuthStore } from '@/features/auth/store'
 import { useDarkMode } from '@/hooks/useDarkMode'
 import { NotificationCenter } from '@/components/ui/NotificationCenter'
+import { WorkspaceSwitcher } from '@/features/workspace/components/WorkspaceSwitcher'
 
 const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
@@ -23,6 +24,7 @@ const pageTitles: Record<string, string> = {
   '/employees': 'Employees',
   '/projects': 'Projects',
   '/calendar': 'Calendar',
+  '/team': 'Team & Chat',
   '/apps': 'App Drawer & Dock Customizer',
   '/settings': 'Settings',
   '/profile': 'Profile',
@@ -90,6 +92,7 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="flex items-center space-x-2 md:space-x-3 relative">
+        <WorkspaceSwitcher />
         {/* Unified Command Palette Trigger */}
         <button
           type="button"

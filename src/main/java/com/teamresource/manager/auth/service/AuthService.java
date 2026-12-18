@@ -6,6 +6,7 @@ import com.teamresource.manager.auth.dto.LoginRequest;
 import com.teamresource.manager.auth.dto.RegisterRequest;
 import com.teamresource.manager.entity.User;
 import com.teamresource.manager.repository.UserRepository;
+import com.teamresource.manager.workspace.service.WorkspaceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -42,6 +43,7 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final GoogleTokenVerifier googleTokenVerifier;
     private final JdbcTemplate jdbcTemplate;
+    private final WorkspaceService workspaceService;
 
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
@@ -57,6 +59,7 @@ public class AuthService {
                 .build();
 
         userRepository.save(user);
+        workspaceService.onUserAuthenticatedOrCreated(user);
         return buildAuthResponse(user);
     }
 
@@ -75,6 +78,7 @@ public class AuthService {
                 : userRepository.findByEmailIgnoreCase(normalizedEmail)
                         .orElseThrow(() -> new UsernameNotFoundException("User not found: " + normalizedEmail));
 
+        workspaceService.onUserAuthenticatedOrCreated(user);
         return buildAuthResponse(user);
     }
 
@@ -85,6 +89,7 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseGet(() -> createGoogleUser(normalizedEmail, googleUser.fullName()));
 
+        workspaceService.onUserAuthenticatedOrCreated(user);
         return buildAuthResponse(user);
     }
 
@@ -102,6 +107,7 @@ public class AuthService {
             for (String cleanupSql : USER_REFERENCE_CLEANUP_QUERIES) {
                 jdbcTemplate.update(cleanupSql, user.getId());
             }
+            workspaceService.handleUserAccountDeletion(user.getId(), user.getEmail());
         }
         userRepository.delete(user);
     }

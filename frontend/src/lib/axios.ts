@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { API_URL } from './constants'
 import { useAuthStore } from '@/features/auth/store'
+import { useWorkspaceStore } from '@/features/workspace/store'
 
 export const DEMO_TOKEN_PREFIX = 'demo-token-'
 
@@ -44,8 +45,12 @@ api.interceptors.request.use(
       url.includes('/auth/google') ||
       url.includes('/auth/config')
     const token = useAuthStore.getState().token
+    const activeWorkspaceId = useWorkspaceStore.getState().activeWorkspaceId
     if (!isPublicAuthOrHealth && token && !isDemoSessionToken(token)) {
       config.headers.Authorization = `Bearer ${token}`
+      if (activeWorkspaceId) {
+        config.headers['X-Workspace-Id'] = String(activeWorkspaceId)
+      }
     }
     return config
   },

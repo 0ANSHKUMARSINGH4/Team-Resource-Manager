@@ -57,7 +57,22 @@ public class EmployeeService {
             String status,
             Pageable pageable
     ) {
+        return getEmployees(null, search, department, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<EmployeeResponse> getEmployees(
+            Long workspaceId,
+            String search,
+            String department,
+            String status,
+            Pageable pageable
+    ) {
         Specification<Employee> spec = (root, query, cb) -> cb.conjunction();
+
+        if (workspaceId != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("workspaceId"), workspaceId));
+        }
 
         if (search != null && !search.trim().isEmpty()) {
             String pattern = "%" + search.trim().toLowerCase() + "%";
@@ -101,8 +116,20 @@ public class EmployeeService {
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
     }
 
+    @Transactional(readOnly = true)
+    public EmployeeResponse getEmployeeById(Long workspaceId, Long id) {
+        return employeeRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .map(this::mapToResponse)
+                .orElseThrow(() -> new EmployeeNotFoundException(id));
+    }
+
     @Transactional
     public EmployeeResponse createEmployee(EmployeeRequest request) {
+        return createEmployee(null, request);
+    }
+
+    @Transactional
+    public EmployeeResponse createEmployee(Long workspaceId, EmployeeRequest request) {
         if (employeeRepository.existsByEmail(request.getEmail())) {
             throw new DataIntegrityViolationException("Email already in use: " + request.getEmail());
         }
@@ -120,6 +147,7 @@ public class EmployeeService {
                 .joinDate(request.getJoinDate())
                 .salary(request.getSalary())
                 .managerId(request.getManagerId())
+                .workspaceId(workspaceId)
                 .avatarUrl(request.getAvatarUrl())
                 .build();
 
@@ -131,8 +159,18 @@ public class EmployeeService {
     public EmployeeResponse updateEmployee(Long id, EmployeeRequest request) {
         Employee existing = employeeRepository.findById(id)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
+        return updateEmployeeEntity(existing, request);
+    }
 
-        if (employeeRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
+    @Transactional
+    public EmployeeResponse updateEmployee(Long workspaceId, Long id, EmployeeRequest request) {
+        Employee existing = employeeRepository.findByIdAndWorkspaceId(id, workspaceId)
+                .orElseThrow(() -> new EmployeeNotFoundException(id));
+        return updateEmployeeEntity(existing, request);
+    }
+
+    private EmployeeResponse updateEmployeeEntity(Employee existing, EmployeeRequest request) {
+        if (employeeRepository.existsByEmailAndIdNot(request.getEmail(), existing.getId())) {
             throw new DataIntegrityViolationException("Email already in use: " + request.getEmail());
         }
 
@@ -163,6 +201,13 @@ public class EmployeeService {
     @Transactional
     public void deleteEmployee(Long id) {
         Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new EmployeeNotFoundException(id));
+        employeeRepository.delete(employee);
+    }
+
+    @Transactional
+    public void deleteEmployee(Long workspaceId, Long id) {
+        Employee employee = employeeRepository.findByIdAndWorkspaceId(id, workspaceId)
                 .orElseThrow(() -> new EmployeeNotFoundException(id));
         employeeRepository.delete(employee);
     }

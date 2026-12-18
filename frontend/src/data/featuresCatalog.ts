@@ -9,6 +9,7 @@ import {
   Clock,
   FileText,
   BarChart3,
+  MessageSquare,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -78,6 +79,17 @@ export const ALL_FEATURES: AppFeature[] = [
     description: 'Sprint delivery dates, team milestones & holidays',
     gradient: 'from-amber-500 to-orange-600',
     badge: 'Roadmap',
+    isDefaultPinned: true,
+  },
+  {
+    id: 'team',
+    name: 'Team & Chat',
+    to: '/team',
+    icon: MessageSquare,
+    category: 'Operations',
+    description: 'Manage team members, create groups, and Slack-style channels',
+    gradient: 'from-sky-500 to-indigo-600',
+    badge: 'Slack',
     isDefaultPinned: true,
   },
   {
