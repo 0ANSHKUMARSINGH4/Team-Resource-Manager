@@ -49,6 +49,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/health", "/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/config", "/api/auth/config").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/**", "/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/employees/**", "/api/employees/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/dashboard/**", "/api/dashboard/**").permitAll()

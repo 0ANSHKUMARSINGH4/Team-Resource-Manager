@@ -18,7 +18,19 @@ class GoogleTokenVerifierTest {
     @Test
     void verifyRejectsWhenClientIdUnconfigured() {
         GoogleTokenVerifier verifier = new GoogleTokenVerifier(objectMapper, "");
+        assertEquals(false, verifier.isConfigured());
+        assertEquals("", verifier.getPrimaryClientId());
         assertThrows(IllegalArgumentException.class, () -> verifier.verify("some-token"));
+    }
+
+    @Test
+    void preservesPrimaryClientIdFromCommaSeparatedList() {
+        GoogleTokenVerifier verifier = new GoogleTokenVerifier(
+                objectMapper,
+                " first-client.apps.googleusercontent.com , second-client.apps.googleusercontent.com "
+        );
+        assertEquals(true, verifier.isConfigured());
+        assertEquals("first-client.apps.googleusercontent.com", verifier.getPrimaryClientId());
     }
 
     @Test

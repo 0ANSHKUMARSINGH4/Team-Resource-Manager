@@ -17,6 +17,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -35,6 +37,7 @@ public class GoogleTokenVerifier {
     public record GoogleUserInfo(String email, String fullName) {}
 
     private final ObjectMapper objectMapper;
+    private final String primaryClientId;
     private final Set<String> allowedClientIds;
     private volatile HttpClient httpClient;
 
@@ -45,6 +48,15 @@ public class GoogleTokenVerifier {
     ) {
         this.objectMapper = objectMapper;
         this.allowedClientIds = parseAllowedClientIds(configuredClientIds);
+        this.primaryClientId = this.allowedClientIds.stream().findFirst().orElse("");
+    }
+
+    public boolean isConfigured() {
+        return !allowedClientIds.isEmpty();
+    }
+
+    public String getPrimaryClientId() {
+        return primaryClientId;
     }
 
     public GoogleUserInfo verify(String idToken) {
@@ -141,10 +153,11 @@ public class GoogleTokenVerifier {
         if (configuredClientIds == null || configuredClientIds.isBlank()) {
             return Set.of();
         }
-        return Arrays.stream(configuredClientIds.split(","))
+        Set<String> ids = Arrays.stream(configuredClientIds.split(","))
                 .map(String::trim)
                 .filter(id -> !id.isEmpty())
-                .collect(Collectors.toUnmodifiableSet());
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        return Collections.unmodifiableSet(ids);
     }
 
     private static String textOrNull(JsonNode node, String field) {

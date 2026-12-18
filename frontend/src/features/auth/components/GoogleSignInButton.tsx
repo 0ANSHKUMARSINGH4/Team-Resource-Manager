@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { getAuthConfig } from '../api'
 
 interface GoogleCredentialResponse {
   credential?: string
@@ -84,7 +85,8 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   onCredential,
   disabled = false,
 }) => {
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim()
+  const buildClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || ''
+  const [clientId, setClientId] = useState(buildClientId)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const onCredentialRef = useRef(onCredential)
   const [scriptFailed, setScriptFailed] = useState(false)
@@ -92,6 +94,30 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   useEffect(() => {
     onCredentialRef.current = onCredential
   }, [onCredential])
+
+  useEffect(() => {
+    if (buildClientId) {
+      setClientId(buildClientId)
+      return
+    }
+    const controller = new AbortController()
+    let active = true
+
+    getAuthConfig(controller.signal)
+      .then((cfg) => {
+        if (active && cfg.googleEnabled && cfg.googleClientId) {
+          setClientId(cfg.googleClientId.trim())
+        }
+      })
+      .catch(() => {
+        // Ignore if backend is still sleeping or offline demo mode is used
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [buildClientId])
 
   useEffect(() => {
     if (!clientId) return
@@ -137,7 +163,7 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     }
   }, [clientId])
 
-  if (!clientId || scriptFailed) {
+  if (!clientId) {
     return null
   }
 
@@ -150,12 +176,18 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
         </span>
         <div className="border-t border-gray-200 dark:border-slate-700 w-full" />
       </div>
-      <div
-        ref={containerRef}
-        className={`flex justify-center min-h-[42px] transition-opacity ${
-          disabled ? 'opacity-60 pointer-events-none' : ''
-        }`}
-      />
+      {scriptFailed ? (
+        <p className="text-center text-xs text-gray-500 dark:text-slate-400">
+          Google Sign-In could not load (check if your browser or ad blocker blocks accounts.google.com).
+        </p>
+      ) : (
+        <div
+          ref={containerRef}
+          className={`flex justify-center min-h-[42px] transition-opacity ${
+            disabled ? 'opacity-60 pointer-events-none' : ''
+          }`}
+        />
+      )}
     </div>
   )
 }

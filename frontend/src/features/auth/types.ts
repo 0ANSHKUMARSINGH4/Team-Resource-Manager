@@ -20,6 +20,11 @@ export interface GoogleAuthRequest {
   credential: string
 }
 
+export interface AuthConfigResponse {
+  googleEnabled: boolean
+  googleClientId: string
+}
+
 export interface AuthResponse {
   token: string
   user: User

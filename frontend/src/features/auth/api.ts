@@ -4,6 +4,7 @@ import type {
   LoginRequest,
   RegisterRequest,
   GoogleAuthRequest,
+  AuthConfigResponse,
   AuthResponse,
   RawAuthResponse,
 } from './types'
@@ -136,4 +137,22 @@ export function loginWithGoogle(
   onStatus?: (message: string) => void
 ): Promise<AuthResponse> {
   return authenticateWithWake('/auth/google', data, 'Signing in with Google...', signal, onStatus)
+}
+
+let cachedAuthConfigPromise: Promise<AuthConfigResponse> | null = null
+
+export function getAuthConfig(signal?: AbortSignal): Promise<AuthConfigResponse> {
+  if (!cachedAuthConfigPromise) {
+    cachedAuthConfigPromise = api
+      .get<AuthConfigResponse>('/auth/config', { timeout: 25000, signal })
+      .then((res) => {
+        markBackendAwake()
+        return res.data
+      })
+      .catch((err) => {
+        cachedAuthConfigPromise = null
+        throw err
+      })
+  }
+  return cachedAuthConfigPromise
 }
