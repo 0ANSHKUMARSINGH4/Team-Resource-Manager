@@ -10,7 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -167,6 +170,37 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].content").value("Hey team, Slack-style group chat is live!"));
+
+        // 9. Embedded-Tomcat servletPath regression check: JWT must still authenticate GET CRM & DELETE account endpoints
+        RequestPostProcessor withServletPath = request -> {
+            request.setServletPath(request.getRequestURI());
+            return request;
+        };
+
+        mockMvc.perform(get("/api/v1/dashboard/overview")
+                        .with(withServletPath)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/employees")
+                        .with(withServletPath)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/projects")
+                        .with(withServletPath)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/finance/summary")
+                        .with(withServletPath)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/v1/auth/account")
+                        .with(withServletPath)
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isNoContent());
     }
 
     private String loginAndGetToken(String email, String password) throws Exception {

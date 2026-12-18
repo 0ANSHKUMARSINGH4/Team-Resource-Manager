@@ -38,31 +38,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
         String path = request.getServletPath();
-        if ("/".equals(path)
-                || path.startsWith("/api/v1/auth/")
-                || path.startsWith("/api/auth/")
+        if (path == null || path.isEmpty()) {
+            path = request.getRequestURI();
+        }
+        return "/".equals(path)
+                || "/api/v1/auth/login".equals(path)
+                || "/api/v1/auth/register".equals(path)
+                || "/api/v1/auth/google".equals(path)
+                || "/api/v1/auth/config".equals(path)
+                || "/api/auth/login".equals(path)
+                || "/api/auth/register".equals(path)
+                || "/api/auth/google".equals(path)
+                || "/api/auth/config".equals(path)
                 || "/api/v1/health".equals(path)
                 || "/api/health".equals(path)
                 || "/health".equals(path)
                 || "/healthz".equals(path)
-                || "/actuator/health".equals(path)) {
-            return true;
-        }
-        if ("GET".equalsIgnoreCase(request.getMethod())) {
-            return isPublicReadPath(path, "/api/v1/employees")
-                    || isPublicReadPath(path, "/api/employees")
-                    || isPublicReadPath(path, "/api/v1/dashboard")
-                    || isPublicReadPath(path, "/api/dashboard")
-                    || isPublicReadPath(path, "/api/v1/projects")
-                    || isPublicReadPath(path, "/api/projects")
-                    || isPublicReadPath(path, "/api/v1/finance")
-                    || isPublicReadPath(path, "/api/finance");
-        }
-        return false;
-    }
-
-    private boolean isPublicReadPath(String path, String prefix) {
-        return path.equals(prefix) || path.startsWith(prefix + "/");
+                || "/actuator/health".equals(path);
     }
 
     @Override
