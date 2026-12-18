@@ -36,8 +36,9 @@ public class ProjectController {
             Authentication authentication,
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
-        return ResponseEntity.ok(projectService.getAllProjects(resolvedWorkspaceId));
+        return workspaceService.resolveOptionalAccess(authentication, workspaceId)
+                .map(access -> ResponseEntity.ok(projectService.getAllProjects(access.workspaceId())))
+                .orElseGet(() -> ResponseEntity.ok(List.of()));
     }
 
     @GetMapping("/{id}")
@@ -56,7 +57,7 @@ public class ProjectController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @Valid @RequestBody ProjectRequest request
     ) {
-        WorkspaceService.WorkspaceAccess access = workspaceService.requireAccess(authentication, workspaceId);
+        WorkspaceService.WorkspaceAccess access = workspaceService.requireAdminAccess(authentication, workspaceId);
         ProjectResponse created = projectService.createProject(access.workspaceId(), request, access.user().getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -68,7 +69,7 @@ public class ProjectController {
             @PathVariable Long id,
             @Valid @RequestBody ProjectRequest request
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         return ResponseEntity.ok(projectService.updateProject(resolvedWorkspaceId, id, request));
     }
 
@@ -79,7 +80,7 @@ public class ProjectController {
             @PathVariable Long id,
             @Valid @RequestBody ProjectStatusUpdateRequest request
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         return ResponseEntity.ok(projectService.updateProjectStatus(resolvedWorkspaceId, id, request.getStatus()));
     }
 
@@ -89,7 +90,7 @@ public class ProjectController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @PathVariable Long id
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         projectService.deleteProject(resolvedWorkspaceId, id);
         return ResponseEntity.noContent().build();
     }

@@ -49,7 +49,7 @@ public class DataSeeder implements CommandLineRunner {
                     .email("admin@trm.com")
                     .passwordHash(passwordEncoder.encode("admin123"))
                     .fullName("Admin Manager")
-                    .role("MANAGER")
+                    .role("ADMIN")
                     .build();
             userRepository.save(admin);
             log.info("Default admin user seeded: admin@trm.com / admin123");

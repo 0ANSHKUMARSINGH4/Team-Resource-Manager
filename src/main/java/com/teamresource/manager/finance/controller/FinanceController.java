@@ -34,8 +34,9 @@ public class FinanceController {
             Authentication authentication,
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
-        return ResponseEntity.ok(financeService.getAllTransactions(resolvedWorkspaceId));
+        return workspaceService.resolveOptionalAccess(authentication, workspaceId)
+                .map(access -> ResponseEntity.ok(financeService.getAllTransactions(access.workspaceId())))
+                .orElseGet(() -> ResponseEntity.ok(List.of()));
     }
 
     @PostMapping("/transactions")
@@ -44,7 +45,7 @@ public class FinanceController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @Valid @RequestBody TransactionRequest request
     ) {
-        WorkspaceService.WorkspaceAccess access = workspaceService.requireAccess(authentication, workspaceId);
+        WorkspaceService.WorkspaceAccess access = workspaceService.requireAdminAccess(authentication, workspaceId);
         TransactionResponse response = financeService.createTransaction(access.workspaceId(), request, access.user().getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -54,8 +55,9 @@ public class FinanceController {
             Authentication authentication,
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
-        return ResponseEntity.ok(financeService.getFinanceSummary(resolvedWorkspaceId));
+        return workspaceService.resolveOptionalAccess(authentication, workspaceId)
+                .map(access -> ResponseEntity.ok(financeService.getFinanceSummary(access.workspaceId())))
+                .orElseGet(() -> ResponseEntity.ok(financeService.emptySummary()));
     }
 
     @DeleteMapping("/transactions/{id}")
@@ -64,7 +66,7 @@ public class FinanceController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @PathVariable Long id
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         financeService.deleteTransaction(resolvedWorkspaceId, id);
         return ResponseEntity.noContent().build();
     }

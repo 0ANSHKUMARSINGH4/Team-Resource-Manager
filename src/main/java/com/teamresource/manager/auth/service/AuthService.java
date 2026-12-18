@@ -55,7 +55,7 @@ public class AuthService {
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
-                .role("MANAGER")
+                .role(WorkspaceService.ROLE_MEMBER)
                 .build();
 
         userRepository.save(user);
@@ -117,7 +117,7 @@ public class AuthService {
                 .email(normalizedEmail)
                 .passwordHash(passwordEncoder.encode(generateRandomSecret()))
                 .fullName(fullName)
-                .role("MANAGER")
+                .role(WorkspaceService.ROLE_MEMBER)
                 .build();
         return userRepository.save(newUser);
     }

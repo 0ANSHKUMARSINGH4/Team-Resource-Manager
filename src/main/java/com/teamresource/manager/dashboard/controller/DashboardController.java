@@ -25,12 +25,23 @@ public class DashboardController {
     private final WorkspaceService workspaceService;
 
     @GetMapping("/overview")
-    @Transactional(readOnly = true)
+    @Transactional
     public ResponseEntity<DashboardStatsResponse> getOverview(
             Authentication authentication,
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        var accessOpt = workspaceService.resolveOptionalAccess(authentication, workspaceId);
+        if (accessOpt.isEmpty()) {
+            return ResponseEntity.ok(DashboardStatsResponse.builder()
+                    .totalEmployees(0L)
+                    .byDepartment(Map.of())
+                    .byStatus(Map.of())
+                    .byWorkMode(Map.of())
+                    .permanentRate(0.0)
+                    .averageDisciplineScore(0.0)
+                    .build());
+        }
+        Long resolvedWorkspaceId = accessOpt.get().workspaceId();
         Map<String, Long> byDepartment = toMap(employeeRepository.countEmployeesByDepartmentAndWorkspaceId(resolvedWorkspaceId));
         Map<String, Long> byStatus = toMap(employeeRepository.countEmployeesByStatusAndWorkspaceId(resolvedWorkspaceId));
         Map<String, Long> byWorkMode = toMap(employeeRepository.countEmployeesByWorkModeAndWorkspaceId(resolvedWorkspaceId));

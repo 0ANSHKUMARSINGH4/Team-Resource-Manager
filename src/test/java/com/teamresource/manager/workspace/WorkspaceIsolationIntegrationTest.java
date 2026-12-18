@@ -49,9 +49,14 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(7)));
 
-        // 3. Brand-new user registers -> starts in empty personal workspace with 0 data
+        // 3. Brand-new user registers -> has 0 workspaces and 0 CRM data until added by Admin
         String newUserEmail = "teammate.test@gmail.com";
         String userToken = registerAndGetToken(newUserEmail, "pass1234", "Teammate User");
+
+        mockMvc.perform(get("/api/v1/workspaces")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
 
         mockMvc.perform(get("/api/v1/employees")
                         .header("Authorization", "Bearer " + userToken))
@@ -67,6 +72,24 @@ class WorkspaceIsolationIntegrationTest {
                         .header("Authorization", "Bearer " + userToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(get("/api/v1/finance/summary")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalIncome").value(0))
+                .andExpect(jsonPath("$.monthlyCashFlow", hasSize(0)));
+
+        mockMvc.perform(get("/api/v1/dashboard/overview")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEmployees").value(0));
+
+        // Unassigned user cannot create workspaces
+        mockMvc.perform(post("/api/v1/workspaces")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Rogue Team\"}"))
+                .andExpect(status().isForbidden());
 
         // 4. New user cannot access TRM HQ before being added
         mockMvc.perform(get("/api/v1/employees")
@@ -90,7 +113,7 @@ class WorkspaceIsolationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(7)));
 
-        // 7. MEMBER cannot invite other members (Admin-only), but CAN create a Slack group and message
+        // 7. MEMBER cannot invite members, mutate CRM, or create groups (Admin-only)
         mockMvc.perform(post("/api/v1/workspaces/" + hqWorkspaceId + "/members")
                         .header("Authorization", "Bearer " + userToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -99,8 +122,26 @@ class WorkspaceIsolationIntegrationTest {
                                 """))
                 .andExpect(status().isForbidden());
 
-        MvcResult groupRes = mockMvc.perform(post("/api/v1/workspaces/" + hqWorkspaceId + "/groups")
+        mockMvc.perform(post("/api/v1/employees")
                         .header("Authorization", "Bearer " + userToken)
+                        .header("X-Workspace-Id", hqWorkspaceId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Blocked","email":"blocked@trm.com","department":"Eng"}
+                                """))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/workspaces/" + hqWorkspaceId + "/groups")
+                        .header("Authorization", "Bearer " + userToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Blocked Squad","description":"Nope","isPrivate":false}
+                                """))
+                .andExpect(status().isForbidden());
+
+        // 8. Admin creates a Slack group and both Member & Admin exchange messages
+        MvcResult groupRes = mockMvc.perform(post("/api/v1/workspaces/" + hqWorkspaceId + "/groups")
+                        .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"Backend Squad","description":"Spring & Neon discussions","isPrivate":false}

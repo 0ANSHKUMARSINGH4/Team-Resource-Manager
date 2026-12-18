@@ -93,7 +93,7 @@ public class ChatService {
             Long workspaceId,
             CreateChatGroupRequest request
     ) {
-        WorkspaceService.WorkspaceAccess access = workspaceService.requireAccess(authentication, workspaceId);
+        WorkspaceService.WorkspaceAccess access = workspaceService.requireAdminAccess(authentication, workspaceId);
 
         String normalizedName = normalizeGroupName(request.getName());
         if (normalizedName.isBlank()) {
@@ -152,15 +152,11 @@ public class ChatService {
             Long groupId,
             ChatDtos.AddGroupMembersRequest request
     ) {
-        WorkspaceService.WorkspaceAccess access = workspaceService.requireAccess(authentication, workspaceId);
+        WorkspaceService.WorkspaceAccess access = workspaceService.requireAdminAccess(authentication, workspaceId);
         ChatGroup group = requireGroupAccess(access, groupId);
 
         if (!group.isPrivate()) {
             return;
-        }
-        boolean isCreator = access.user().getId().equals(group.getCreatedBy());
-        if (!access.isAdmin() && !isCreator) {
-            throw new AccessDeniedException("Only the group creator or a workspace admin can add members.");
         }
         if (request.getUserIds() == null) {
             return;

@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Building2, Check, ChevronDown, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { listWorkspaces, createWorkspace } from '../api'
+import { createWorkspace } from '../api'
 import { useWorkspaceStore } from '../store'
+import { useActiveWorkspace } from '../hooks'
 import { useAuthStore } from '@/features/auth/store'
-import { getApiErrorMessage, isDemoSessionToken } from '@/lib/axios'
+import { getApiErrorMessage } from '@/lib/axios'
 import { queryClient } from '@/lib/queryClient'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
@@ -13,30 +14,13 @@ import { Button } from '@/components/ui/Button'
 
 export const WorkspaceSwitcher: React.FC = () => {
   const token = useAuthStore((s) => s.token)
-  const user = useAuthStore((s) => s.user)
-  const isDemo = isDemoSessionToken(token)
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
   const setActiveWorkspaceId = useWorkspaceStore((s) => s.setActiveWorkspaceId)
+  const { workspaces, currentWorkspace, isDemo, isSystemAdmin } = useActiveWorkspace()
 
   const [isOpen, setIsOpen] = useState(false)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [teamName, setTeamName] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
-
-  const { data: workspaces = [] } = useQuery({
-    queryKey: ['workspaces', user?.email ?? ''],
-    queryFn: listWorkspaces,
-    enabled: Boolean(token && !isDemo),
-    staleTime: 30_000,
-  })
-
-  useEffect(() => {
-    if (isDemo || workspaces.length === 0) return
-    const exists = activeWorkspaceId !== null && workspaces.some((w) => w.id === activeWorkspaceId)
-    if (!exists) {
-      setActiveWorkspaceId(workspaces[0].id, false)
-    }
-  }, [activeWorkspaceId, isDemo, setActiveWorkspaceId, workspaces])
 
   useEffect(() => {
     if (!isOpen) return
@@ -72,9 +56,6 @@ export const WorkspaceSwitcher: React.FC = () => {
     )
   }
 
-  const currentWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0]
-
   const handleCreateSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = teamName.trim()
@@ -96,7 +77,7 @@ export const WorkspaceSwitcher: React.FC = () => {
         >
           <Building2 size={14} className="text-primary dark:text-indigo-400 shrink-0" />
           <span className="max-w-[110px] sm:max-w-[150px] truncate">
-            {currentWorkspace?.name || 'Workspace'}
+            {currentWorkspace?.name || 'No Team Yet'}
           </span>
           {currentWorkspace?.myRole === 'ADMIN' && (
             <span className="hidden md:inline-block px-1.5 py-0.5 rounded bg-primary/15 text-primary dark:text-indigo-300 text-[10px] font-bold">
@@ -112,44 +93,52 @@ export const WorkspaceSwitcher: React.FC = () => {
               Your Workspaces
             </div>
             <div className="max-h-60 overflow-y-auto">
-              {workspaces.map((ws) => {
-                const isActive = ws.id === currentWorkspace?.id
-                return (
-                  <button
-                    key={ws.id}
-                    type="button"
-                    onClick={() => {
-                      setIsOpen(false)
-                      setActiveWorkspaceId(ws.id, true)
-                      toast.info(`Switched to ${ws.name}`)
-                    }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-gray-50 dark:hover:bg-slate-700/60 flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-gray-800 dark:text-white truncate">
-                        {ws.name}
-                      </p>
-                      <p className="text-[11px] text-gray-500 dark:text-slate-400">
-                        {ws.myRole} • {ws.memberCount} {ws.memberCount === 1 ? 'member' : 'members'}
-                      </p>
-                    </div>
-                    {isActive && <Check size={15} className="text-primary shrink-0" />}
-                  </button>
-                )
-              })}
+              {workspaces.length === 0 ? (
+                <p className="px-3.5 py-2.5 text-xs text-gray-500 dark:text-slate-400">
+                  Waiting for an admin invite.
+                </p>
+              ) : (
+                workspaces.map((ws) => {
+                  const isActive = ws.id === currentWorkspace?.id
+                  return (
+                    <button
+                      key={ws.id}
+                      type="button"
+                      onClick={() => {
+                        setIsOpen(false)
+                        setActiveWorkspaceId(ws.id, true)
+                        toast.info(`Switched to ${ws.name}`)
+                      }}
+                      className="w-full px-3.5 py-2 text-left hover:bg-gray-50 dark:hover:bg-slate-700/60 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-gray-800 dark:text-white truncate">
+                          {ws.name}
+                        </p>
+                        <p className="text-[11px] text-gray-500 dark:text-slate-400">
+                          {ws.myRole} • {ws.memberCount} {ws.memberCount === 1 ? 'member' : 'members'}
+                        </p>
+                      </div>
+                      {isActive && <Check size={15} className="text-primary shrink-0" />}
+                    </button>
+                  )
+                })
+              )}
             </div>
-            <div className="border-t border-gray-100 dark:border-slate-700 mt-1.5 pt-1.5 px-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsOpen(false)
-                  setIsCreateOpen(true)
-                }}
-                className="w-full px-2.5 py-2 rounded-lg text-xs font-bold text-primary dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700/60 flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <Plus size={14} /> Create New Team
-              </button>
-            </div>
+            {isSystemAdmin && (
+              <div className="border-t border-gray-100 dark:border-slate-700 mt-1.5 pt-1.5 px-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false)
+                    setIsCreateOpen(true)
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg text-xs font-bold text-primary dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700/60 flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Plus size={14} /> Create New Team
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

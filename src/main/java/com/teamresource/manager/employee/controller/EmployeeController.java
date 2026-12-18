@@ -41,8 +41,16 @@ public class EmployeeController {
             @RequestParam(required = false) String status,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
-        return ResponseEntity.ok(employeeService.getEmployees(resolvedWorkspaceId, search, department, status, pageable));
+        return workspaceService.resolveOptionalAccess(authentication, workspaceId)
+                .map(access -> ResponseEntity.ok(employeeService.getEmployees(access.workspaceId(), search, department, status, pageable)))
+                .orElseGet(() -> ResponseEntity.ok(PagedResponse.<EmployeeResponse>builder()
+                        .content(java.util.List.of())
+                        .page(pageable.getPageNumber())
+                        .size(pageable.getPageSize())
+                        .totalElements(0)
+                        .totalPages(0)
+                        .last(true)
+                        .build()));
     }
 
     @GetMapping("/{id}")
@@ -61,7 +69,7 @@ public class EmployeeController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @Valid @RequestBody EmployeeRequest request
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         EmployeeResponse created = employeeService.createEmployee(resolvedWorkspaceId, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -73,7 +81,7 @@ public class EmployeeController {
             @PathVariable Long id,
             @Valid @RequestBody EmployeeRequest request
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         EmployeeResponse updated = employeeService.updateEmployee(resolvedWorkspaceId, id, request);
         return ResponseEntity.ok(updated);
     }
@@ -84,7 +92,7 @@ public class EmployeeController {
             @RequestHeader(value = "X-Workspace-Id", required = false) Long workspaceId,
             @PathVariable Long id
     ) {
-        Long resolvedWorkspaceId = workspaceService.requireAccess(authentication, workspaceId).workspaceId();
+        Long resolvedWorkspaceId = workspaceService.requireAdminAccess(authentication, workspaceId).workspaceId();
         employeeService.deleteEmployee(resolvedWorkspaceId, id);
         return ResponseEntity.noContent().build();
     }

@@ -15,9 +15,12 @@ import { EmployeeForm } from '@/features/employees/components/EmployeeForm'
 import { EmployeeDetailDrawer } from '@/features/employees/components/EmployeeDetailDrawer'
 import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage } from '@/lib/axios'
+import { useActiveWorkspace } from '@/features/workspace/hooks'
+import { NoWorkspaceBanner } from '@/features/workspace/components/NoWorkspaceBanner'
 
 export const DashboardPage: React.FC = () => {
   const { user, token } = useAuthStore()
+  const { currentWorkspace, hasWorkspace, canEdit, isDemo, isLoading: isWsLoading } = useActiveWorkspace()
   const { data: stats } = useDashboardStats()
   const { data: pagedEmployees, isLoading: isEmployeesLoading } = useEmployees({ size: 5 })
   const createMutation = useCreateEmployee()
@@ -71,13 +74,15 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6 md:space-y-8">
+      {!isDemo && !isWsLoading && !hasWorkspace && <NoWorkspaceBanner />}
+
       {/* Executive Welcome Banner */}
       <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold text-indigo-100 mb-3 border border-white/20">
               <Sparkles size={13} className="text-amber-300" />
-              <span>Enterprise CRM Active</span>
+              <span>{hasWorkspace ? currentWorkspace?.name || 'Enterprise CRM Active' : 'Zero Data — Awaiting Invite'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
               Welcome back, {user?.fullName || 'Lead Administrator'}
@@ -87,16 +92,18 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <Button
-              onClick={() => setIsModalOpen(true)}
-              variant="secondary"
-              size="md"
-              className="bg-white text-indigo-900 hover:bg-indigo-50 border-transparent shadow-md font-bold"
-            >
-              <Plus size={16} /> Add Employee
-            </Button>
-          </div>
+          {canEdit && (
+            <div className="flex items-center gap-2.5">
+              <Button
+                onClick={() => setIsModalOpen(true)}
+                variant="secondary"
+                size="md"
+                className="bg-white text-indigo-900 hover:bg-indigo-50 border-transparent shadow-md font-bold"
+              >
+                <Plus size={16} /> Add Employee
+              </Button>
+            </div>
+          )}
         </div>
 
         {/* Ambient background decoration (pre-softened radial gradients) */}
@@ -145,15 +152,27 @@ export const DashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 p-4 md:p-6 h-80 flex flex-col">
           <h3 className="font-bold text-lg text-gray-800 dark:text-white mb-4">Task Trends</h3>
-          <div className="flex-1 min-h-0">
-            <TaskTrendsChart />
+          <div className="flex-1 min-h-0 flex items-center justify-center">
+            {totalEmployees > 0 ? (
+              <TaskTrendsChart />
+            ) : (
+              <p className="text-sm text-gray-400 dark:text-slate-500">
+                No workspace activity data yet
+              </p>
+            )}
           </div>
         </Card>
 
         {/* Distribution Card with Legend */}
         <Card className="p-6 flex flex-col items-start h-80">
           <h3 className="font-bold text-lg text-gray-800 dark:text-white mb-2">Distribution</h3>
-          <DistributionChart data={distributionData} total={totalEmployees} />
+          {hasWorkModeData ? (
+            <DistributionChart data={distributionData} total={totalEmployees} />
+          ) : (
+            <div className="flex-1 w-full flex items-center justify-center">
+              <p className="text-sm text-gray-400 dark:text-slate-500">No distribution data yet</p>
+            </div>
+          )}
 
           {/* Chart Legend */}
           <div className="w-full flex justify-center gap-4 mt-4 pt-2 border-t border-gray-50 dark:border-slate-700">
@@ -182,16 +201,18 @@ export const DashboardPage: React.FC = () => {
               Click any employee to preview full 360° profile drawer
             </p>
           </div>
-          <Button onClick={() => setIsModalOpen(true)} variant="primary" size="sm">
-            <Plus size={16} /> Add
-          </Button>
+          {canEdit && (
+            <Button onClick={() => setIsModalOpen(true)} variant="primary" size="sm">
+              <Plus size={16} /> Add
+            </Button>
+          )}
         </div>
 
         <EmployeeTable
           employees={employees}
           isLoading={isEmployeesLoading}
           onSelect={(emp) => setSelectedEmployeeForDetail(emp)}
-          onDelete={handleDeleteEmployee}
+          onDelete={canEdit ? handleDeleteEmployee : undefined}
         />
       </Card>
 
@@ -200,7 +221,7 @@ export const DashboardPage: React.FC = () => {
         employee={selectedEmployeeForDetail}
         isOpen={Boolean(selectedEmployeeForDetail)}
         onClose={() => setSelectedEmployeeForDetail(null)}
-        onDelete={handleDeleteEmployee}
+        onDelete={canEdit ? handleDeleteEmployee : undefined}
       />
 
       {/* Add Employee Modal */}

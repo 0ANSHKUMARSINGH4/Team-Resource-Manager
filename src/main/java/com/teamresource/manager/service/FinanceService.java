@@ -13,9 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -115,7 +120,65 @@ public class FinanceService {
 
     @Transactional(readOnly = true)
     public FinanceSummaryResponse getFinanceSummary(Long workspaceId) {
-        return buildSummary(getTotals(workspaceId));
+        if (workspaceId == null) {
+            return emptySummary();
+        }
+        List<Transaction> txs = transactionRepository.findByWorkspaceIdOrderByTransactionDateDesc(workspaceId);
+        if (txs.isEmpty()) {
+            return emptySummary();
+        }
+        Totals totals = getTotals(workspaceId);
+        BigDecimal income = totals.income();
+        BigDecimal expenses = totals.expenses();
+        BigDecimal netIncome = income.subtract(expenses);
+        BigDecimal annualBudget = new BigDecimal("128000.00");
+        double profitMargin = computeProfitMargin(income, netIncome);
+
+        Map<YearMonth, BigDecimal[]> byMonth = new LinkedHashMap<>();
+        txs.stream()
+                .sorted(Comparator.comparing(t -> t.getTransactionDate() != null ? t.getTransactionDate() : LocalDate.now()))
+                .forEach(t -> {
+                    LocalDate d = t.getTransactionDate() != null ? t.getTransactionDate() : LocalDate.now();
+                    YearMonth ym = YearMonth.from(d);
+                    BigDecimal[] pair = byMonth.computeIfAbsent(ym, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+                    if ("INCOME".equalsIgnoreCase(t.getType())) {
+                        pair[0] = pair[0].add(t.getAmount());
+                    } else if ("EXPENSE".equalsIgnoreCase(t.getType())) {
+                        pair[1] = pair[1].add(t.getAmount());
+                    }
+                });
+
+        List<Map<String, Object>> cashFlow = new ArrayList<>();
+        for (Map.Entry<YearMonth, BigDecimal[]> entry : byMonth.entrySet()) {
+            BigDecimal mInc = entry.getValue()[0];
+            BigDecimal mExp = entry.getValue()[1];
+            Map<String, Object> point = new HashMap<>();
+            point.put("month", entry.getKey().getMonth().getDisplayName(TextStyle.SHORT, Locale.ENGLISH));
+            point.put("income", mInc);
+            point.put("expenses", mExp);
+            point.put("net", mInc.subtract(mExp));
+            cashFlow.add(point);
+        }
+
+        return FinanceSummaryResponse.builder()
+                .totalBudget(annualBudget)
+                .totalExpenses(expenses)
+                .totalIncome(income)
+                .netIncome(netIncome)
+                .profitMargin(Math.round(profitMargin * 10.0) / 10.0)
+                .monthlyCashFlow(cashFlow)
+                .build();
+    }
+
+    public FinanceSummaryResponse emptySummary() {
+        return FinanceSummaryResponse.builder()
+                .totalBudget(BigDecimal.ZERO)
+                .totalExpenses(BigDecimal.ZERO)
+                .totalIncome(BigDecimal.ZERO)
+                .netIncome(BigDecimal.ZERO)
+                .profitMargin(0.0)
+                .monthlyCashFlow(List.of())
+                .build();
     }
 
     private FinanceSummaryResponse buildSummary(Totals totals) {

@@ -12,6 +12,8 @@ import {
   MessageSquare,
   Clock,
   X,
+  RefreshCw,
+  Radio,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -22,18 +24,18 @@ import {
   getWorkspaceMembers,
   listChatGroups,
   listGroupMessages,
-  listWorkspaces,
   removeWorkspaceMember,
   sendGroupMessage,
 } from '../api'
-import { useWorkspaceStore } from '../store'
+import { useActiveWorkspace, useTabVisible } from '../hooks'
 import { useAuthStore } from '@/features/auth/store'
-import { getApiErrorMessage, isDemoSessionToken } from '@/lib/axios'
+import { getApiErrorMessage } from '@/lib/axios'
 import { queryClient } from '@/lib/queryClient'
 import { Card } from '@/components/ui/Card'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { Spinner } from '@/components/ui/Spinner'
 
 function formatTime(iso?: string): string {
   if (!iso) return ''
@@ -52,9 +54,15 @@ function getInitials(name?: string): string {
 export const TeamChatPage: React.FC = () => {
   const token = useAuthStore((s) => s.token)
   const user = useAuthStore((s) => s.user)
-  const isDemo = isDemoSessionToken(token)
-  const activeWorkspaceId = useWorkspaceStore((s) => s.activeWorkspaceId)
-  const setActiveWorkspaceId = useWorkspaceStore((s) => s.setActiveWorkspaceId)
+  const isTabVisible = useTabVisible()
+  const {
+    workspaces,
+    currentWorkspace,
+    resolvedWorkspaceId,
+    isAdmin: isWorkspaceAdmin,
+    isDemo,
+    isLoading: isWorkspacesLoading,
+  } = useActiveWorkspace()
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
   const [messageText, setMessageText] = useState('')
@@ -77,24 +85,6 @@ export const TeamChatPage: React.FC = () => {
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const { data: workspaces = [] } = useQuery({
-    queryKey: ['workspaces', user?.email ?? ''],
-    queryFn: listWorkspaces,
-    enabled: Boolean(token && !isDemo),
-  })
-
-  const currentWorkspace = useMemo(
-    () => workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0],
-    [activeWorkspaceId, workspaces]
-  )
-  const resolvedWorkspaceId = currentWorkspace?.id ?? null
-
-  useEffect(() => {
-    if (!isDemo && resolvedWorkspaceId && resolvedWorkspaceId !== activeWorkspaceId) {
-      setActiveWorkspaceId(resolvedWorkspaceId, false)
-    }
-  }, [activeWorkspaceId, isDemo, resolvedWorkspaceId, setActiveWorkspaceId])
-
   const { data: membersData } = useQuery({
     queryKey: ['workspace-members', resolvedWorkspaceId],
     queryFn: () => getWorkspaceMembers(resolvedWorkspaceId!),
@@ -105,7 +95,7 @@ export const TeamChatPage: React.FC = () => {
     queryKey: ['chat-groups', resolvedWorkspaceId],
     queryFn: () => listChatGroups(resolvedWorkspaceId!),
     enabled: Boolean(resolvedWorkspaceId && !isDemo),
-    refetchInterval: 10_000,
+    refetchInterval: isTabVisible && resolvedWorkspaceId ? 15_000 : false,
     refetchIntervalInBackground: false,
   })
 
@@ -129,7 +119,7 @@ export const TeamChatPage: React.FC = () => {
     queryKey: ['chat-messages', resolvedWorkspaceId, selectedGroupId],
     queryFn: () => listGroupMessages(resolvedWorkspaceId!, selectedGroupId!),
     enabled: Boolean(resolvedWorkspaceId && selectedGroupId && !isDemo),
-    refetchInterval: 3000,
+    refetchInterval: isTabVisible && selectedGroupId ? 3500 : false,
     refetchIntervalInBackground: false,
   })
 
@@ -250,7 +240,44 @@ export const TeamChatPage: React.FC = () => {
     )
   }
 
-  const isAdmin = currentWorkspace?.myRole === 'ADMIN' || membersData?.myRole === 'ADMIN'
+  if (isWorkspacesLoading) {
+    return (
+      <div className="py-24 flex justify-center">
+        <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  if (workspaces.length === 0) {
+    return (
+      <Card className="p-8 md:p-10 text-center space-y-4 max-w-2xl mx-auto mt-6">
+        <div className="inline-flex w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-300 items-center justify-center">
+          <Lock size={26} />
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+          No Team or Conversations Yet
+        </h2>
+        <p className="text-sm text-gray-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+          Your account (<span className="font-semibold">{user?.email}</span>) currently sees zero
+          data until an administrator adds your email to their team and groups.
+        </p>
+        <div className="pt-1">
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ['workspaces'] })
+              toast.info('Checked for team invites')
+            }}
+          >
+            <RefreshCw size={15} /> Check for Team Invite
+          </Button>
+        </div>
+      </Card>
+    )
+  }
+
+  const isAdmin = isWorkspaceAdmin || membersData?.myRole === 'ADMIN'
   const members = membersData?.members ?? []
   const invites = membersData?.invites ?? []
 
@@ -303,14 +330,16 @@ export const TeamChatPage: React.FC = () => {
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-400 dark:text-slate-400">
                 Groups & Channels
               </span>
-              <button
-                type="button"
-                onClick={() => setIsGroupModalOpen(true)}
-                className="p-1 rounded-md text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                title="Create new group"
-              >
-                <Plus size={15} />
-              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setIsGroupModalOpen(true)}
+                  className="p-1 rounded-md text-gray-500 hover:text-primary hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  title="Create new group"
+                >
+                  <Plus size={15} />
+                </button>
+              )}
             </div>
 
             {isGroupsLoading ? (
@@ -470,16 +499,29 @@ export const TeamChatPage: React.FC = () => {
                 )}
               </div>
 
-              {selectedGroup.isPrivate && members.length > 1 && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setIsAddToGroupModalOpen(true)}
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                    isTabVisible
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-gray-100 dark:bg-slate-700 text-gray-500'
+                  }`}
+                  title="Polls while tab is visible and pauses when idle"
                 >
-                  <UserPlus size={14} /> Add to Group
-                </Button>
-              )}
+                  <Radio size={12} className={isTabVisible ? 'animate-pulse' : ''} />
+                  {isTabVisible ? 'Live Sync' : 'Paused'}
+                </span>
+                {isAdmin && selectedGroup.isPrivate && members.length > 1 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setIsAddToGroupModalOpen(true)}
+                  >
+                    <UserPlus size={14} /> Add to Group
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-gray-50/40 dark:bg-slate-900/30">

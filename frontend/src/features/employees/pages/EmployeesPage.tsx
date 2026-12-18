@@ -19,9 +19,12 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage, isDemoSessionToken } from '@/lib/axios'
 import { downloadCsv } from '@/lib/csv'
+import { useActiveWorkspace } from '@/features/workspace/hooks'
+import { NoWorkspaceBanner } from '@/features/workspace/components/NoWorkspaceBanner'
 
 export const EmployeesPage: React.FC = () => {
   const { token } = useAuthStore()
+  const { hasWorkspace, canEdit, isDemo, isLoading: isWsLoading } = useActiveWorkspace()
   const [search, setSearch] = useState('')
   const [department, setDepartment] = useState('')
   const [status, setStatus] = useState('')
@@ -115,6 +118,8 @@ export const EmployeesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {!isDemo && !isWsLoading && !hasWorkspace && <NoWorkspaceBanner />}
+
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white">Talent Directory</h2>
@@ -126,9 +131,11 @@ export const EmployeesPage: React.FC = () => {
           <Button onClick={handleExportCsv} variant="secondary" size="md">
             <Download size={16} /> <span className="hidden sm:inline">Export CSV</span>
           </Button>
-          <Button onClick={handleOpenCreate} variant="primary" size="md">
-            <Plus size={16} /> Add Employee
-          </Button>
+          {canEdit && (
+            <Button onClick={handleOpenCreate} variant="primary" size="md">
+              <Plus size={16} /> Add Employee
+            </Button>
+          )}
         </div>
       </div>
 
@@ -176,8 +183,8 @@ export const EmployeesPage: React.FC = () => {
           employees={employees}
           isLoading={isLoading}
           onSelect={(emp) => setSelectedEmployeeForDetail(emp)}
-          onEdit={handleOpenEdit}
-          onDelete={handleDeleteEmployee}
+          onEdit={canEdit ? handleOpenEdit : undefined}
+          onDelete={canEdit ? handleDeleteEmployee : undefined}
         />
 
         {totalPages > 1 && (
@@ -212,8 +219,8 @@ export const EmployeesPage: React.FC = () => {
         employee={selectedEmployeeForDetail}
         isOpen={Boolean(selectedEmployeeForDetail)}
         onClose={() => setSelectedEmployeeForDetail(null)}
-        onEdit={handleOpenEdit}
-        onDelete={handleDeleteEmployee}
+        onEdit={canEdit ? handleOpenEdit : undefined}
+        onDelete={canEdit ? handleDeleteEmployee : undefined}
       />
 
       {/* Add / Edit Employee Modal */}

@@ -5,6 +5,7 @@ import com.teamresource.manager.entity.User;
 import com.teamresource.manager.entity.Workspace;
 import com.teamresource.manager.entity.WorkspaceInvite;
 import com.teamresource.manager.entity.WorkspaceMember;
+import com.teamresource.manager.repository.ChatGroupMemberRepository;
 import com.teamresource.manager.repository.ChatGroupRepository;
 import com.teamresource.manager.repository.UserRepository;
 import com.teamresource.manager.repository.WorkspaceInviteRepository;
@@ -54,8 +55,15 @@ public class WorkspaceService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final WorkspaceInviteRepository workspaceInviteRepository;
     private final ChatGroupRepository chatGroupRepository;
+    private final ChatGroupMemberRepository chatGroupMemberRepository;
     private final UserRepository userRepository;
     private final JdbcTemplate jdbcTemplate;
+
+    public static boolean isSystemAdmin(User user) {
+        return user != null
+                && (ROLE_ADMIN.equalsIgnoreCase(user.getRole())
+                || "admin@trm.com".equalsIgnoreCase(user.getEmail()));
+    }
 
     public User requireAuthenticatedUser(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated() || authentication.getName() == null) {
@@ -67,13 +75,16 @@ public class WorkspaceService {
     }
 
     @Transactional
-    public WorkspaceAccess requireAccess(Authentication authentication, Long requestedWorkspaceId) {
+    public Optional<WorkspaceAccess> resolveOptionalAccess(Authentication authentication, Long requestedWorkspaceId) {
         User user = requireAuthenticatedUser(authentication);
         onUserAuthenticatedOrCreated(user);
 
         List<WorkspaceMember> memberships = workspaceMemberRepository.findByUserIdOrderByIdAsc(user.getId());
         if (memberships.isEmpty()) {
-            throw new AccessDeniedException("No workspace membership found.");
+            if (requestedWorkspaceId != null) {
+                throw new AccessDeniedException("You do not belong to this workspace.");
+            }
+            return Optional.empty();
         }
 
         WorkspaceMember targetMembership;
@@ -87,7 +98,22 @@ public class WorkspaceService {
 
         Workspace workspace = workspaceRepository.findById(targetMembership.getWorkspaceId())
                 .orElseThrow(() -> new IllegalArgumentException("Workspace not found."));
-        return new WorkspaceAccess(workspace, targetMembership, user);
+        return Optional.of(new WorkspaceAccess(workspace, targetMembership, user));
+    }
+
+    @Transactional
+    public WorkspaceAccess requireAccess(Authentication authentication, Long requestedWorkspaceId) {
+        return resolveOptionalAccess(authentication, requestedWorkspaceId)
+                .orElseThrow(() -> new AccessDeniedException("You have not been added to any team workspace yet."));
+    }
+
+    @Transactional
+    public WorkspaceAccess requireAdminAccess(Authentication authentication, Long requestedWorkspaceId) {
+        WorkspaceAccess access = requireAccess(authentication, requestedWorkspaceId);
+        if (!access.isAdmin()) {
+            throw new AccessDeniedException("Only workspace admins can perform this action.");
+        }
+        return access;
     }
 
     @Transactional
@@ -95,12 +121,10 @@ public class WorkspaceService {
         if (user == null || user.getId() == null) {
             return;
         }
-        List<WorkspaceMember> existingMemberships = workspaceMemberRepository.findByUserIdOrderByIdAsc(user.getId());
-        if (existingMemberships.isEmpty()) {
-            String workspaceName = derivePersonalWorkspaceName(user);
-            createWorkspaceInternal(workspaceName, user.getId());
-        }
         consumePendingInvites(user);
+        if (isSystemAdmin(user) && workspaceMemberRepository.findByUserIdOrderByIdAsc(user.getId()).isEmpty()) {
+            createWorkspaceInternal(DEFAULT_HQ_NAME, user.getId());
+        }
     }
 
     @Transactional
@@ -117,13 +141,18 @@ public class WorkspaceService {
         Optional<User> adminOpt = userRepository.findByEmailIgnoreCase("admin@trm.com");
         if (adminOpt.isPresent()) {
             User admin = adminOpt.get();
-            List<WorkspaceMember> adminMemberships = workspaceMemberRepository.findByUserIdOrderByIdAsc(admin.getId());
+            if (!ROLE_ADMIN.equalsIgnoreCase(admin.getRole())) {
+                admin.setRole(ROLE_ADMIN);
+                admin = userRepository.save(admin);
+            }
+            Long adminId = admin.getId();
+            List<WorkspaceMember> adminMemberships = workspaceMemberRepository.findByUserIdOrderByIdAsc(adminId);
             Workspace hqWorkspace;
             if (adminMemberships.isEmpty()) {
-                hqWorkspace = createWorkspaceInternal(DEFAULT_HQ_NAME, admin.getId());
+                hqWorkspace = createWorkspaceInternal(DEFAULT_HQ_NAME, adminId);
             } else {
                 hqWorkspace = workspaceRepository.findById(adminMemberships.get(0).getWorkspaceId())
-                        .orElseGet(() -> createWorkspaceInternal(DEFAULT_HQ_NAME, admin.getId()));
+                        .orElseGet(() -> createWorkspaceInternal(DEFAULT_HQ_NAME, adminId));
             }
             if (hasOrphanRecords) {
                 assignOrphanRecordsToWorkspace(hqWorkspace.getId());
@@ -137,13 +166,6 @@ public class WorkspaceService {
                 if (!memberships.isEmpty()) {
                     assignOrphanRecordsToWorkspace(memberships.get(0).getWorkspaceId());
                 }
-            }
-        }
-
-        // Ensure any other pre-existing users without a workspace receive an empty personal workspace
-        for (User u : userRepository.findAll()) {
-            if (workspaceMemberRepository.findByUserIdOrderByIdAsc(u.getId()).isEmpty()) {
-                onUserAuthenticatedOrCreated(u);
             }
         }
     }
@@ -172,6 +194,9 @@ public class WorkspaceService {
     @Transactional
     public WorkspaceResponse createWorkspace(Authentication authentication, CreateWorkspaceRequest request) {
         User user = requireAuthenticatedUser(authentication);
+        if (!isSystemAdmin(user)) {
+            throw new AccessDeniedException("Only system administrators can create new team workspaces.");
+        }
         String trimmedName = request.getName().trim();
         Workspace workspace = createWorkspaceInternal(trimmedName, user.getId());
         WorkspaceMember membership = workspaceMemberRepository
@@ -282,6 +307,12 @@ public class WorkspaceService {
         WorkspaceMember membership = workspaceMemberRepository
                 .findByWorkspaceIdAndUserId(access.workspaceId(), targetUserId)
                 .orElseThrow(() -> new IllegalArgumentException("Member not found in this workspace."));
+        List<Long> groupIds = chatGroupRepository.findByWorkspaceIdOrderByCreatedAtAsc(access.workspaceId()).stream()
+                .map(ChatGroup::getId)
+                .toList();
+        if (!groupIds.isEmpty()) {
+            chatGroupMemberRepository.deleteByGroupIdInAndUserId(groupIds, targetUserId);
+        }
         workspaceMemberRepository.delete(membership);
     }
 

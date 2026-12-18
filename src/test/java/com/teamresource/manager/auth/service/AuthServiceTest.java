@@ -100,7 +100,7 @@ class AuthServiceTest {
         verify(userRepository).save(captor.capture());
         assertEquals("alex.gmail@gmail.com", captor.getValue().getEmail());
         assertEquals("Alex Singh", captor.getValue().getFullName());
-        assertEquals("MANAGER", captor.getValue().getRole());
+        assertEquals("MEMBER", captor.getValue().getRole());
         assertEquals("jwt-reg", response.getToken());
 
         when(userRepository.existsByEmailIgnoreCase("alex.gmail@gmail.com")).thenReturn(true);
@@ -122,7 +122,7 @@ class AuthServiceTest {
         verify(userRepository).save(savedUser.capture());
         assertEquals("person@gmail.com", savedUser.getValue().getEmail());
         assertEquals("Personal User", savedUser.getValue().getFullName());
-        assertEquals("MANAGER", savedUser.getValue().getRole());
+        assertEquals("MEMBER", savedUser.getValue().getRole());
         assertEquals("encoded-random", savedUser.getValue().getPasswordHash());
         assertEquals("jwt-google", response.getToken());
     }

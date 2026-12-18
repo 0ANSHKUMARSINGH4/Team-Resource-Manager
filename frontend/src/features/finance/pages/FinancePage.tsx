@@ -37,9 +37,12 @@ import { getApiErrorMessage } from '@/lib/axios'
 import { useDebounce } from '@/hooks/useDebounce'
 import { downloadCsv } from '@/lib/csv'
 import { formatCurrency } from '@/lib/format'
+import { useActiveWorkspace } from '@/features/workspace/hooks'
+import { NoWorkspaceBanner } from '@/features/workspace/components/NoWorkspaceBanner'
 
 export const FinancePage: React.FC = () => {
   const { token } = useAuthStore()
+  const { hasWorkspace, canEdit, isDemo, isLoading: isWsLoading } = useActiveWorkspace()
   const { data: rawTransactions, isLoading: isTxLoading } = useTransactions()
   const transactions = useMemo(
     () => (Array.isArray(rawTransactions) ? rawTransactions : []),
@@ -169,6 +172,8 @@ export const FinancePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {!isDemo && !isWsLoading && !hasWorkspace && <NoWorkspaceBanner />}
+
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -191,14 +196,16 @@ export const FinancePage: React.FC = () => {
             <span className="hidden sm:inline">Export CSV</span>
           </Button>
 
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            variant="primary"
-            className="flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
-          >
-            <Plus size={16} />
-            <span>Record Transaction</span>
-          </Button>
+          {canEdit && (
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              variant="primary"
+              className="flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
+            >
+              <Plus size={16} />
+              <span>Record Transaction</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -206,34 +213,26 @@ export const FinancePage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Operating Budget"
-          value={summary ? formatCurrency(summary.totalBudget) : '$128,000'}
+          value={formatCurrency(summary?.totalBudget ?? 0)}
           subtext="Annual Target"
-          trend="+5.2%"
-          trendUp={true}
           icon={DollarSign}
         />
         <StatCard
           title="Gross Expenses"
-          value={summary ? formatCurrency(summary.totalExpenses) : '$106,700'}
+          value={formatCurrency(summary?.totalExpenses ?? 0)}
           subtext="Year-to-Date"
-          trend="-8.4% vs forecast"
-          trendUp={true}
           icon={TrendingDown}
         />
         <StatCard
           title="Total Receipts"
-          value={summary ? formatCurrency(summary.totalIncome) : '$189,500'}
+          value={formatCurrency(summary?.totalIncome ?? 0)}
           subtext="Recognized Revenue"
-          trend="+18.5% YoY"
-          trendUp={true}
           icon={TrendingUp}
         />
         <StatCard
           title="Net Operating Margin"
-          value={summary ? `${summary.profitMargin}%` : '43.7%'}
-          subtext={summary ? `Net ${formatCurrency(summary.netIncome)}` : 'Safe Runway'}
-          trend="Strong Health"
-          trendUp={true}
+          value={`${summary?.profitMargin ?? 0}%`}
+          subtext={`Net ${formatCurrency(summary?.netIncome ?? 0)}`}
           icon={PieChart}
         />
       </div>
@@ -266,8 +265,16 @@ export const FinancePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="h-64">
-              <CashFlowChart data={chartData} />
+            <div className="h-64 flex items-center justify-center">
+              {chartData.length > 0 ? (
+                <div className="w-full h-full">
+                  <CashFlowChart data={chartData} />
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400 dark:text-slate-500">
+                  No ledger transactions recorded yet
+                </p>
+              )}
             </div>
           </div>
 
@@ -275,23 +282,23 @@ export const FinancePage: React.FC = () => {
             <div>
               <p className="text-slate-400 text-[11px]">Avg Monthly Burn</p>
               <p className="font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                {summary
-                  ? formatCurrency(summary.totalExpenses / 6)
-                  : '$17,783'}
+                {formatCurrency(
+                  chartData.length > 0 ? (summary?.totalExpenses ?? 0) / chartData.length : 0
+                )}
               </p>
             </div>
             <div>
               <p className="text-slate-400 text-[11px]">Avg Monthly Receipts</p>
               <p className="font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                {summary
-                  ? formatCurrency(summary.totalIncome / 6)
-                  : '$31,583'}
+                {formatCurrency(
+                  chartData.length > 0 ? (summary?.totalIncome ?? 0) / chartData.length : 0
+                )}
               </p>
             </div>
             <div>
-              <p className="text-slate-400 text-[11px]">Net Runway</p>
+              <p className="text-slate-400 text-[11px]">Ledger Entries</p>
               <p className="font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
-                24+ Months
+                {transactions.length}
               </p>
             </div>
           </div>
@@ -307,6 +314,11 @@ export const FinancePage: React.FC = () => {
               Operational spend concentration
             </p>
 
+            {transactions.length === 0 ? (
+              <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500">
+                No spend allocation data yet
+              </div>
+            ) : (
             <div className="space-y-3">
               <div>
                 <div className="flex justify-between text-xs font-medium mb-1">
@@ -348,6 +360,7 @@ export const FinancePage: React.FC = () => {
                 </div>
               </div>
             </div>
+            )}
           </div>
 
           <div className="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60">
@@ -532,14 +545,16 @@ export const FinancePage: React.FC = () => {
                       </td>
 
                       <td className="px-6 py-4 text-center whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTransaction(t.id)}
-                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
-                          title="Delete transaction"
-                        >
-                          <Trash2 size={15} />
-                        </button>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTransaction(t.id)}
+                            className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-all"
+                            title="Delete transaction"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   )

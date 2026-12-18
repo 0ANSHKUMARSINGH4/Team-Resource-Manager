@@ -29,9 +29,12 @@ import { useAuthStore } from '@/features/auth/store'
 import { getApiErrorMessage } from '@/lib/axios'
 import { useDebounce } from '@/hooks/useDebounce'
 import { formatCurrency } from '@/lib/format'
+import { useActiveWorkspace } from '@/features/workspace/hooks'
+import { NoWorkspaceBanner } from '@/features/workspace/components/NoWorkspaceBanner'
 
 export const ProjectsPage: React.FC = () => {
   const { token } = useAuthStore()
+  const { hasWorkspace, canEdit, isDemo, isLoading: isWsLoading } = useActiveWorkspace()
   const { data: rawProjects, isLoading } = useProjects()
   const projects = useMemo(() => (Array.isArray(rawProjects) ? rawProjects : []), [rawProjects])
   const createMutation = useCreateProject()
@@ -86,6 +89,10 @@ export const ProjectsPage: React.FC = () => {
   }, [projects])
 
   const handleStatusChange = async (projectId: number, newStatus: string) => {
+    if (!canEdit) {
+      toast.error('View-only access: only workspace admins can modify projects.')
+      return
+    }
     try {
       await updateStatusMutation.mutateAsync({
         id: projectId,
@@ -116,6 +123,10 @@ export const ProjectsPage: React.FC = () => {
   }
 
   const handleDeleteProject = async (id: number) => {
+    if (!canEdit) {
+      toast.error('View-only access: only workspace admins can delete projects.')
+      return
+    }
     if (window.confirm('Are you sure you want to delete this project?')) {
       try {
         await deleteMutation.mutateAsync(id)
@@ -127,6 +138,10 @@ export const ProjectsPage: React.FC = () => {
   }
 
   const handleOpenCreateModal = (columnStatus?: string) => {
+    if (!canEdit) {
+      toast.error('View-only access: only workspace admins can create projects.')
+      return
+    }
     if (columnStatus) {
       setModalDefaultStatus(columnStatus)
     } else {
@@ -137,6 +152,8 @@ export const ProjectsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {!isDemo && !isWsLoading && !hasWorkspace && <NoWorkspaceBanner />}
+
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -178,14 +195,16 @@ export const ProjectsPage: React.FC = () => {
             </button>
           </div>
 
-          <Button
-            onClick={() => handleOpenCreateModal('TODO')}
-            variant="primary"
-            className="flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
-          >
-            <Plus size={16} />
-            <span>New Project</span>
-          </Button>
+          {canEdit && (
+            <Button
+              onClick={() => handleOpenCreateModal('TODO')}
+              variant="primary"
+              className="flex items-center gap-1.5 shadow-md shadow-indigo-500/20"
+            >
+              <Plus size={16} />
+              <span>New Project</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -201,16 +220,12 @@ export const ProjectsPage: React.FC = () => {
           title="In Progress"
           value={stats.inProgress}
           subtext="Under active development"
-          trend="+2 this week"
-          trendUp={true}
           icon={Clock}
         />
         <StatCard
           title="Completed"
           value={stats.done}
           subtext="Shipped to production"
-          trend="85% on-time"
-          trendUp={true}
           icon={CheckCircle2}
         />
         <StatCard
