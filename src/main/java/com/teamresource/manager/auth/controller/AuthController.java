@@ -1,6 +1,7 @@
 package com.teamresource.manager.auth.controller;
 
 import com.teamresource.manager.auth.dto.AuthResponse;
+import com.teamresource.manager.auth.dto.GoogleAuthRequest;
 import com.teamresource.manager.auth.dto.LoginRequest;
 import com.teamresource.manager.auth.dto.RegisterRequest;
 import com.teamresource.manager.auth.service.AuthService;
@@ -28,5 +29,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleAuthRequest request) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request));
     }
 }

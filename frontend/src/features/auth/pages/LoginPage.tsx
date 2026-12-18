@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 import { ArrowRight } from 'lucide-react'
 import { login as loginApi, wakeBackend } from '../api'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
+import { useGoogleAuth } from '../hooks/useGoogleAuth'
 import { useAuthStore } from '../store'
 import { DEMO_TOKEN_PREFIX } from '@/lib/axios'
 import { Input } from '@/components/ui/Input'
@@ -112,6 +114,12 @@ export const LoginPage: React.FC = () => {
     }
   }
 
+  const handleGoogleCredential = useGoogleAuth({
+    submitControllerRef,
+    setIsLoading,
+    setStatusMessage,
+  })
+
   const fillDemoCredentials = () => {
     setValue('email', 'admin@trm.com')
     setValue('password', 'admin123')
@@ -186,6 +194,8 @@ export const LoginPage: React.FC = () => {
               Sign In <ArrowRight size={16} />
             </Button>
           </form>
+
+          <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isLoading} />
 
           <div className="mt-6 pt-6 border-t border-gray-100 dark:border-slate-700 text-center space-y-3">
             <p className="text-sm text-gray-500 dark:text-slate-400">

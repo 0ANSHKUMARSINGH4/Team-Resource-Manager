@@ -88,8 +88,11 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
-        return username -> userRepository.findByEmail(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+        return username -> {
+            String normalized = username == null ? "" : username.trim();
+            return userRepository.findByEmailIgnoreCase(normalized)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + normalized));
+        };
     }
 
     @Bean

@@ -16,6 +16,10 @@ export interface RegisterRequest {
   password: string
 }
 
+export interface GoogleAuthRequest {
+  credential: string
+}
+
 export interface AuthResponse {
   token: string
   user: User

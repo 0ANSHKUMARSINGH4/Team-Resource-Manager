@@ -1,21 +1,31 @@
 package com.teamresource.manager.auth.service;
 
 import com.teamresource.manager.auth.dto.AuthResponse;
+import com.teamresource.manager.auth.dto.GoogleAuthRequest;
 import com.teamresource.manager.auth.dto.LoginRequest;
+import com.teamresource.manager.auth.dto.RegisterRequest;
 import com.teamresource.manager.entity.User;
 import com.teamresource.manager.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +41,8 @@ class AuthServiceTest {
     private JwtService jwtService;
     @Mock
     private AuthenticationManager authenticationManager;
+    @Mock
+    private GoogleTokenVerifier googleTokenVerifier;
 
     @InjectMocks
     private AuthService authService;
@@ -58,5 +70,82 @@ class AuthServiceTest {
         assertEquals("admin@trm.com", response.getEmail());
         assertEquals("Admin Manager", response.getFullName());
         verify(userRepository, never()).findByEmail(any());
+        verify(userRepository, never()).findByEmailIgnoreCase(any());
+    }
+
+    @Test
+    void registerNormalizesEmailToLowercaseAndRejectsDuplicateCaseInsensitively() {
+        RegisterRequest request = RegisterRequest.builder()
+                .email("  Alex.Gmail@GMAIL.com ")
+                .password("secret123")
+                .fullName("  Alex Singh  ")
+                .build();
+
+        when(userRepository.existsByEmailIgnoreCase("alex.gmail@gmail.com")).thenReturn(false);
+        when(passwordEncoder.encode("secret123")).thenReturn("hashed-pw");
+        when(jwtService.generateToken(any(User.class))).thenReturn("jwt-reg");
+
+        AuthResponse response = authService.register(request);
+
+        ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(captor.capture());
+        assertEquals("alex.gmail@gmail.com", captor.getValue().getEmail());
+        assertEquals("Alex Singh", captor.getValue().getFullName());
+        assertEquals("MANAGER", captor.getValue().getRole());
+        assertEquals("jwt-reg", response.getToken());
+
+        when(userRepository.existsByEmailIgnoreCase("alex.gmail@gmail.com")).thenReturn(true);
+        assertThrows(DataIntegrityViolationException.class, () -> authService.register(request));
+    }
+
+    @Test
+    void loginWithGoogleCreatesManagerAccountWhenNewUser() {
+        when(googleTokenVerifier.verify("google-id-token"))
+                .thenReturn(new GoogleTokenVerifier.GoogleUserInfo("person@gmail.com", "Personal User"));
+        when(userRepository.findByEmailIgnoreCase("person@gmail.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-random");
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jwtService.generateToken(any(User.class))).thenReturn("jwt-google");
+
+        AuthResponse response = authService.loginWithGoogle(new GoogleAuthRequest("google-id-token"));
+
+        ArgumentCaptor<User> savedUser = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(savedUser.capture());
+        assertEquals("person@gmail.com", savedUser.getValue().getEmail());
+        assertEquals("Personal User", savedUser.getValue().getFullName());
+        assertEquals("MANAGER", savedUser.getValue().getRole());
+        assertEquals("encoded-random", savedUser.getValue().getPasswordHash());
+        assertEquals("jwt-google", response.getToken());
+    }
+
+    @Test
+    void loginWithGoogleReusesExistingUserCaseInsensitively() {
+        User existing = User.builder()
+                .email("person@gmail.com")
+                .passwordHash("original-hash")
+                .fullName("Existing Person")
+                .role("MANAGER")
+                .build();
+
+        when(googleTokenVerifier.verify("google-id-token"))
+                .thenReturn(new GoogleTokenVerifier.GoogleUserInfo("Person@Gmail.com", "Google Name"));
+        when(userRepository.findByEmailIgnoreCase("person@gmail.com")).thenReturn(Optional.of(existing));
+        when(jwtService.generateToken(existing)).thenReturn("jwt-existing");
+
+        AuthResponse response = authService.loginWithGoogle(new GoogleAuthRequest("google-id-token"));
+
+        verify(userRepository, never()).save(any());
+        assertEquals("original-hash", existing.getPasswordHash());
+        assertEquals("jwt-existing", response.getToken());
+        assertNotEquals("", response.getEmail());
+    }
+
+    @Test
+    void loginWithGooglePropagatesInvalidTokenError() {
+        when(googleTokenVerifier.verify("bad-token"))
+                .thenThrow(new BadCredentialsException("Invalid Google token"));
+
+        assertThrows(BadCredentialsException.class,
+                () -> authService.loginWithGoogle(new GoogleAuthRequest("bad-token")));
     }
 }

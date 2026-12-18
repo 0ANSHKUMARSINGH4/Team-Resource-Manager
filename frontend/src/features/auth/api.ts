@@ -1,6 +1,12 @@
 import api from '@/lib/axios'
 import { isBackendRecentlyAwake, markBackendAwake } from './store'
-import type { LoginRequest, RegisterRequest, AuthResponse, RawAuthResponse } from './types'
+import type {
+  LoginRequest,
+  RegisterRequest,
+  GoogleAuthRequest,
+  AuthResponse,
+  RawAuthResponse,
+} from './types'
 
 const MAX_WAKE_WAIT_MS = 160000
 const HEALTH_PROBE_TIMEOUT_MS = 15000
@@ -60,7 +66,7 @@ export async function wakeBackend(
     const elapsedSec = Math.round((Date.now() - startedAt) / 1000)
     if (attempt > 1) {
       onStatus?.(
-        `Waking cloud backend on Render (attempt ${attempt}, ${elapsedSec}s)... first boot takes ~90–130s.`
+        `Waking cloud backend (attempt ${attempt}, ${elapsedSec}s)...`
       )
     }
 
@@ -84,20 +90,22 @@ export async function wakeBackend(
   return false
 }
 
-export async function login(
-  data: LoginRequest,
+async function authenticateWithWake<TReq>(
+  endpoint: string,
+  payload: TReq,
+  statusText: string,
   signal?: AbortSignal,
   onStatus?: (message: string) => void
 ): Promise<AuthResponse> {
   if (!isBackendRecentlyAwake()) {
     const awake = await wakeBackend(signal, onStatus)
     if (!awake && !signal?.aborted) {
-      throw new Error('Backend server is still starting up. Please retry Sign In in a few seconds.')
+      throw new Error('Backend server is still starting up. Please retry in a few seconds.')
     }
   }
 
-  onStatus?.('Verifying credentials with backend...')
-  const response = await api.post<RawAuthResponse>('/auth/login', data, {
+  onStatus?.(statusText)
+  const response = await api.post<RawAuthResponse>(endpoint, payload, {
     timeout: 30000,
     signal,
   })
@@ -106,24 +114,26 @@ export async function login(
   return normalized
 }
 
-export async function register(
+export function login(
+  data: LoginRequest,
+  signal?: AbortSignal,
+  onStatus?: (message: string) => void
+): Promise<AuthResponse> {
+  return authenticateWithWake('/auth/login', data, 'Verifying credentials with backend...', signal, onStatus)
+}
+
+export function register(
   data: RegisterRequest,
   signal?: AbortSignal,
   onStatus?: (message: string) => void
 ): Promise<AuthResponse> {
-  if (!isBackendRecentlyAwake()) {
-    const awake = await wakeBackend(signal, onStatus)
-    if (!awake && !signal?.aborted) {
-      throw new Error('Backend server is still starting up. Please retry Sign Up in a few seconds.')
-    }
-  }
+  return authenticateWithWake('/auth/register', data, 'Creating your account...', signal, onStatus)
+}
 
-  onStatus?.('Creating your account...')
-  const response = await api.post<RawAuthResponse>('/auth/register', data, {
-    timeout: 30000,
-    signal,
-  })
-  const normalized = normalizeAuthResponse(response.data)
-  markBackendAwake()
-  return normalized
+export function loginWithGoogle(
+  data: GoogleAuthRequest,
+  signal?: AbortSignal,
+  onStatus?: (message: string) => void
+): Promise<AuthResponse> {
+  return authenticateWithWake('/auth/google', data, 'Signing in with Google...', signal, onStatus)
 }

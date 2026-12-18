@@ -6,6 +6,8 @@ import { z } from 'zod'
 import { toast } from 'sonner'
 import { ArrowRight } from 'lucide-react'
 import { register as registerApi, wakeBackend } from '../api'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
+import { useGoogleAuth } from '../hooks/useGoogleAuth'
 import { useAuthStore } from '../store'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
@@ -116,6 +118,12 @@ export const RegisterPage: React.FC = () => {
     }
   }
 
+  const handleGoogleCredential = useGoogleAuth({
+    submitControllerRef,
+    setIsLoading,
+    setStatusMessage,
+  })
+
   return (
     <div className="min-h-screen bg-[#F8F9FD] dark:bg-slate-900 flex items-center justify-center p-4 transition-colors">
       <div className="w-full max-w-md">
@@ -200,6 +208,8 @@ export const RegisterPage: React.FC = () => {
               Sign Up <ArrowRight size={16} />
             </Button>
           </form>
+
+          <GoogleSignInButton onCredential={handleGoogleCredential} disabled={isLoading} />
 
           <div className="mt-6 pt-6 border-t border-gray-100 dark:border-slate-700 text-center">
             <p className="text-sm text-gray-500 dark:text-slate-400">
