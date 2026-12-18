@@ -37,7 +37,12 @@ export const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const url = config.url ?? ''
-    const isPublicAuthOrHealth = url.includes('/health') || url.includes('/auth/')
+    const isPublicAuthOrHealth =
+      url.includes('/health') ||
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/google') ||
+      url.includes('/auth/config')
     const token = useAuthStore.getState().token
     if (!isPublicAuthOrHealth && token && !isDemoSessionToken(token)) {
       config.headers.Authorization = `Bearer ${token}`

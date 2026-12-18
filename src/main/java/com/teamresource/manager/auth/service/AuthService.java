@@ -8,15 +8,19 @@ import com.teamresource.manager.entity.User;
 import com.teamresource.manager.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -24,12 +28,20 @@ import java.util.Locale;
 public class AuthService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final List<String> USER_REFERENCE_CLEANUP_QUERIES = List.of(
+            "UPDATE employees SET manager_id = NULL WHERE manager_id = ?",
+            "UPDATE projects SET created_by = NULL WHERE created_by = ?",
+            "UPDATE transactions SET recorded_by = NULL WHERE recorded_by = ?",
+            "UPDATE events SET created_by = NULL WHERE created_by = ?",
+            "UPDATE activity_log SET performed_by = NULL WHERE performed_by = ?"
+    );
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final GoogleTokenVerifier googleTokenVerifier;
+    private final JdbcTemplate jdbcTemplate;
 
     public AuthResponse register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.getEmail());
@@ -74,6 +86,24 @@ public class AuthService {
                 .orElseGet(() -> createGoogleUser(normalizedEmail, googleUser.fullName()));
 
         return buildAuthResponse(user);
+    }
+
+    @Transactional
+    public void deleteCurrentUserAccount(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated() || authentication.getName() == null) {
+            throw new BadCredentialsException("Authentication required to delete account.");
+        }
+
+        String normalizedEmail = normalizeEmail(authentication.getName());
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + normalizedEmail));
+
+        if (user.getId() != null) {
+            for (String cleanupSql : USER_REFERENCE_CLEANUP_QUERIES) {
+                jdbcTemplate.update(cleanupSql, user.getId());
+            }
+        }
+        userRepository.delete(user);
     }
 
     private User createGoogleUser(String normalizedEmail, String fullName) {

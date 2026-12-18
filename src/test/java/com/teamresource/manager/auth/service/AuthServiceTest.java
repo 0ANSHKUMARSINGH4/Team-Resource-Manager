@@ -13,10 +13,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -26,7 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -43,6 +47,8 @@ class AuthServiceTest {
     private AuthenticationManager authenticationManager;
     @Mock
     private GoogleTokenVerifier googleTokenVerifier;
+    @Mock
+    private JdbcTemplate jdbcTemplate;
 
     @InjectMocks
     private AuthService authService;
@@ -147,5 +153,41 @@ class AuthServiceTest {
 
         assertThrows(BadCredentialsException.class,
                 () -> authService.loginWithGoogle(new GoogleAuthRequest("bad-token")));
+    }
+
+    @Test
+    void deleteCurrentUserAccountNullifiesReferencesAndDeletesUser() {
+        User user = User.builder()
+                .email("user@gmail.com")
+                .passwordHash("encoded")
+                .fullName("Test User")
+                .role("MANAGER")
+                .build();
+        user.setId(42L);
+        Authentication auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+
+        when(userRepository.findByEmailIgnoreCase("user@gmail.com")).thenReturn(Optional.of(user));
+
+        authService.deleteCurrentUserAccount(auth);
+
+        verify(jdbcTemplate, times(5)).update(anyString(), eq(42L));
+        verify(userRepository).delete(user);
+    }
+
+    @Test
+    void deleteCurrentUserAccountRejectsUnauthenticatedAndMissingUser() {
+        assertThrows(BadCredentialsException.class, () -> authService.deleteCurrentUserAccount(null));
+
+        User missing = User.builder()
+                .email("gone@gmail.com")
+                .passwordHash("encoded")
+                .fullName("Gone User")
+                .role("MANAGER")
+                .build();
+        Authentication auth = new UsernamePasswordAuthenticationToken(missing, null, missing.getAuthorities());
+        when(userRepository.findByEmailIgnoreCase("gone@gmail.com")).thenReturn(Optional.empty());
+
+        assertThrows(UsernameNotFoundException.class, () -> authService.deleteCurrentUserAccount(auth));
+        verify(userRepository, never()).delete(any());
     }
 }

@@ -156,3 +156,14 @@ export function getAuthConfig(signal?: AbortSignal): Promise<AuthConfigResponse>
   }
   return cachedAuthConfigPromise
 }
+
+export async function deleteAccount(signal?: AbortSignal): Promise<void> {
+  if (!isBackendRecentlyAwake()) {
+    const awake = await wakeBackend(signal)
+    if (!awake && !signal?.aborted) {
+      throw new Error('Backend server is still waking up. Please retry in a few seconds.')
+    }
+  }
+  await api.delete('/auth/account', { timeout: 30000, signal })
+  markBackendAwake()
+}
