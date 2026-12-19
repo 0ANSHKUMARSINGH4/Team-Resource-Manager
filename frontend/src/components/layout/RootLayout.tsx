@@ -8,11 +8,24 @@ import { Breadcrumbs, CommandPalette } from '@/components/ui'
 import { wakeBackend } from '@/features/auth/api'
 import { isBackendRecentlyAwake, useAuthStore } from '@/features/auth/store'
 import { isDemoSessionToken } from '@/lib/axios'
+import { useUIStore } from '@/stores/uiStore'
 
 export const RootLayout: React.FC = () => {
   const queryClient = useQueryClient()
   const token = useAuthStore((s) => s.token)
+  const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   const [isWakingBackend, setIsWakingBackend] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        toggleSidebar()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [toggleSidebar])
 
   useEffect(() => {
     if (!token || isDemoSessionToken(token) || isBackendRecentlyAwake()) return

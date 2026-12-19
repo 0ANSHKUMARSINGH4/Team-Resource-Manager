@@ -17,6 +17,7 @@ import {
   LogOut,
   Plus,
   Hash,
+  PanelLeft,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useDarkMode } from '@/hooks/useDarkMode'
@@ -37,6 +38,7 @@ export const CommandPalette: React.FC = () => {
   const isOpen = useUIStore((s) => s.isCommandPaletteOpen)
   const closePalette = useUIStore((s) => s.closeCommandPalette)
   const togglePalette = useUIStore((s) => s.toggleCommandPalette)
+  const toggleSidebar = useUIStore((s) => s.toggleSidebar)
 
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -147,6 +149,15 @@ export const CommandPalette: React.FC = () => {
         action: () => { navigate('/projects'); close() },
       },
       {
+        id: 'action-toggle-sidebar',
+        label: 'Toggle Sidebar',
+        description: 'Expand or collapse navigation rail (Ctrl+Shift+S)',
+        icon: PanelLeft,
+        section: 'Quick Actions',
+        keywords: ['sidebar', 'collapse', 'expand', 'toggle', 'rail', 'dock'],
+        action: () => { toggleSidebar(); close() },
+      },
+      {
         id: 'action-toggle-theme',
         label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
         description: 'Toggle the application theme',
@@ -165,7 +176,7 @@ export const CommandPalette: React.FC = () => {
         action: () => { logout(); navigate('/login'); close() },
       },
     ],
-    [navigate, close, isDark, toggleDarkMode, logout]
+    [navigate, close, isDark, toggleDarkMode, toggleSidebar, logout]
   )
 
   // Filter items by query

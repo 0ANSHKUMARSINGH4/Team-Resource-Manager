@@ -7,12 +7,18 @@ import {
   SlidersHorizontal,
   PinOff,
   MessageSquare,
+  PanelLeft,
+  Search,
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useAppDrawerStore } from '@/stores/appDrawerStore'
 import { ALL_FEATURES, FEATURES_BY_ID, type AppFeature } from '@/data/featuresCatalog'
 import { useUIStore } from '@/stores/uiStore'
 import { AppDrawerLogo } from '@/components/ui/AppDrawerLogo'
+
+const IS_MAC =
+  typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+const SIDEBAR_SHORTCUT_LABEL = IS_MAC ? '⌘⇧S' : 'Ctrl+Shift+S'
 
 const bottomNavItems = [
   { to: '/team', label: 'Team & Chat', icon: MessageSquare },
@@ -24,6 +30,8 @@ export const Sidebar: React.FC = () => {
   const pinnedIds = useAppDrawerStore((s) => s.pinnedIds)
   const unpinFeature = useAppDrawerStore((s) => s.unpinFeature)
   const isSidebarOpen = useUIStore((s) => s.isSidebarOpen)
+  const toggleSidebar = useUIStore((s) => s.toggleSidebar)
+  const openCommandPalette = useUIStore((s) => s.openCommandPalette)
 
   // Find all pinned features in the user's customized order
   const pinnedFeatures = useMemo(
@@ -39,35 +47,118 @@ export const Sidebar: React.FC = () => {
   return (
     <aside
       className={cn(
-        'bg-white dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 hidden md:flex flex-col transition-all duration-300 ease-in-out z-20 shrink-0 select-none relative',
-        isSidebarOpen ? 'w-64' : 'w-20'
+        'bg-white dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 hidden md:flex flex-col transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-[45] shrink-0 select-none relative',
+        isSidebarOpen ? 'w-64' : 'w-[72px]'
       )}
     >
-      {/* Brand Header */}
+      {/* Interactive edge divider for quick ChatGPT-style rail toggle */}
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+        className="absolute top-0 bottom-0 -right-1 w-2 cursor-ew-resize hover:bg-indigo-400/30 dark:hover:bg-indigo-500/30 transition-colors z-30"
+        tabIndex={-1}
+      />
+
+      {/* Brand & ChatGPT-Style Sidebar Controls */}
       <div
         className={cn(
-          'p-4 flex items-center mb-1 transition-all',
-          isSidebarOpen ? 'justify-start px-6' : 'justify-center'
+          'pt-4 pb-2 flex items-center mb-1 transition-all',
+          isSidebarOpen ? 'justify-between px-4' : 'flex-col gap-2 px-2'
         )}
       >
-        <div className="flex items-center space-x-3 overflow-hidden">
-          <div
-            className="w-10 h-10 bg-gradient-to-tr from-primary via-indigo-600 to-violet-600 rounded-xl flex items-center justify-center text-white font-black shadow-md text-xs shrink-0 select-none"
-            title="Team Resource Manager"
-          >
-            TRM
-          </div>
-          {isSidebarOpen && (
-            <div className="truncate">
-              <span className="text-base font-black text-gray-900 dark:text-white leading-tight block truncate">
-                Team Resource
-              </span>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-primary dark:text-indigo-400">
-                Enterprise CRM
-              </span>
+        {isSidebarOpen ? (
+          <>
+            <div className="flex items-center space-x-2.5 overflow-hidden min-w-0">
+              <div
+                className="w-9 h-9 bg-gradient-to-tr from-primary via-indigo-600 to-violet-600 rounded-xl flex items-center justify-center text-white font-black shadow-md text-[11px] shrink-0 select-none"
+                title="Team Resource Manager"
+              >
+                TRM
+              </div>
+              <div className="truncate">
+                <span className="text-sm font-black text-gray-900 dark:text-white leading-tight block truncate">
+                  Team Resource
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-primary dark:text-indigo-400">
+                  Enterprise CRM
+                </span>
+              </div>
             </div>
-          )}
-        </div>
+
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={openCommandPalette}
+                aria-label="Quick search"
+                title="Quick search (⌘K)"
+                className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              >
+                <Search size={17} />
+              </button>
+
+              <div className="relative group/toggle">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label="Toggle sidebar"
+                  aria-keyshortcuts={SIDEBAR_SHORTCUT_LABEL}
+                  className="p-2 rounded-full text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <PanelLeft size={18} />
+                </button>
+                <div
+                  role="tooltip"
+                  className="pointer-events-none opacity-0 scale-95 group-hover/toggle:opacity-100 group-hover/toggle:scale-100 group-focus-within/toggle:opacity-100 group-focus-within/toggle:scale-100 transition-all duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-2.5 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-950 dark:bg-slate-950 text-white text-xs font-semibold shadow-xl border border-white/10 whitespace-nowrap"
+                >
+                  <span>Toggle sidebar</span>
+                  <kbd className="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-medium text-gray-200">
+                    {SIDEBAR_SHORTCUT_LABEL}
+                  </kbd>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="relative group/rail-toggle">
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Toggle sidebar"
+                aria-keyshortcuts={SIDEBAR_SHORTCUT_LABEL}
+                className="relative w-10 h-10 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-ew-resize"
+              >
+                <div className="w-9 h-9 bg-gradient-to-tr from-primary via-indigo-600 to-violet-600 rounded-xl flex items-center justify-center text-white font-black shadow-md text-[11px] transition-opacity duration-150 opacity-100 group-hover/rail-toggle:opacity-0 group-focus-within/rail-toggle:opacity-0">
+                  TRM
+                </div>
+                <PanelLeft
+                  size={19}
+                  className="absolute text-gray-800 dark:text-slate-100 transition-opacity duration-150 opacity-0 group-hover/rail-toggle:opacity-100 group-focus-within/rail-toggle:opacity-100"
+                />
+              </button>
+              <div
+                role="tooltip"
+                className="pointer-events-none opacity-0 scale-95 group-hover/rail-toggle:opacity-100 group-hover/rail-toggle:scale-100 group-focus-within/rail-toggle:opacity-100 group-focus-within/rail-toggle:scale-100 transition-all duration-150 absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gray-950 dark:bg-slate-950 text-white text-xs font-semibold shadow-xl border border-white/10 whitespace-nowrap"
+              >
+                <span>Toggle sidebar</span>
+                <kbd className="px-2 py-0.5 rounded-full bg-white/15 text-[11px] font-medium text-gray-200">
+                  {SIDEBAR_SHORTCUT_LABEL}
+                </kbd>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Quick search"
+              title="Quick search (⌘K)"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            >
+              <Search size={18} />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Navigation Label */}

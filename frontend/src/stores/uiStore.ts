@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
 
 interface UIState {
   isSidebarOpen: boolean
@@ -12,15 +13,23 @@ interface UIState {
   toggleCommandPalette: () => void
 }
 
-export const useUIStore = create<UIState>((set) => ({
-  isSidebarOpen: true,
-  isMobileMenuOpen: false,
-  isCommandPaletteOpen: false,
-  toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
-  toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
-  setMobileMenuOpen: (open: boolean) => set({ isMobileMenuOpen: open }),
-  openCommandPalette: () => set({ isCommandPaletteOpen: true }),
-  closeCommandPalette: () => set({ isCommandPaletteOpen: false }),
-  toggleCommandPalette: () =>
-    set((state) => ({ isCommandPaletteOpen: !state.isCommandPaletteOpen })),
-}))
+export const useUIStore = create<UIState>()(
+  persist(
+    (set) => ({
+      isSidebarOpen: true,
+      isMobileMenuOpen: false,
+      isCommandPaletteOpen: false,
+      toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+      toggleMobileMenu: () => set((state) => ({ isMobileMenuOpen: !state.isMobileMenuOpen })),
+      setMobileMenuOpen: (open: boolean) => set({ isMobileMenuOpen: open }),
+      openCommandPalette: () => set({ isCommandPaletteOpen: true }),
+      closeCommandPalette: () => set({ isCommandPaletteOpen: false }),
+      toggleCommandPalette: () =>
+        set((state) => ({ isCommandPaletteOpen: !state.isCommandPaletteOpen })),
+    }),
+    {
+      name: 'trm-ui-storage',
+      partialize: (state) => ({ isSidebarOpen: state.isSidebarOpen }),
+    }
+  )
+)

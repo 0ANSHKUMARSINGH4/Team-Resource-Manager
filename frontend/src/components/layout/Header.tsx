@@ -8,8 +8,6 @@ import {
   ChevronDown,
   Settings,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
 } from 'lucide-react'
 import { useUIStore } from '@/stores/uiStore'
@@ -34,8 +32,6 @@ export const Header: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
   const toggleMobileMenu = useUIStore((s) => s.toggleMobileMenu)
-  const isSidebarOpen = useUIStore((s) => s.isSidebarOpen)
-  const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   const openCommandPalette = useUIStore((s) => s.openCommandPalette)
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
@@ -74,16 +70,6 @@ export const Header: React.FC = () => {
           aria-label="Open navigation menu"
         >
           <Menu size={24} />
-        </button>
-
-        {/* Desktop Sidebar Toggle Button */}
-        <button
-          onClick={toggleSidebar}
-          className="hidden md:flex p-1.5 rounded-lg text-gray-500 hover:text-gray-900 dark:text-slate-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-          title={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-          aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          {isSidebarOpen ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
         </button>
 
         <h2 className="text-xl md:text-2xl font-bold text-gray-800 dark:text-white truncate">
